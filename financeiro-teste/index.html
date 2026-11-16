@@ -445,12 +445,30 @@ function _chaves(prefixo){
 function _avisar(msg){ try { notify(msg, 'err'); } catch(e) {} console.warn('[SYNC] ' + msg); }
 let _avisouEspaco = 0;
 function _semEspaco(recebendo){
+  _checarEspaco();
   setSyncStatus('⚠ Navegador sem espaço', 'var(--red)');
   if (recebendo && Date.now() - _avisouEspaco < 60000) return;
   _avisouEspaco = Date.now();
   _avisar(recebendo
     ? '⚠ Memória do navegador cheia — não foi possível atualizar os dados desta tela. Avise o financeiro.'
     : '⚠ Memória do navegador cheia — este lançamento NÃO foi salvo. Avise o financeiro.');
+}
+// Aviso antecipado: o navegador guarda só ~10 MB por site. Acima de 70% mostra um aviso fixo no canto da tela.
+function _checarEspaco(){
+  try {
+    let tot = 0;
+    for (let i = 0; i < localStorage.length; i++) { const rk = localStorage.key(i); if (rk === null) continue; const v = _lsGetRaw.call(localStorage, rk); tot += (rk.length + (v ? v.length : 0)) * 2; }
+    const pct = Math.round(tot / (10 * 1048576) * 100);
+    let el = document.getElementById('aviso-espaco');
+    if (pct < 70) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'aviso-espaco';
+      el.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999;max-width:320px;padding:10px 14px;border-radius:8px;font-size:12px;line-height:1.4;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.35)';
+      document.body.appendChild(el);
+    }
+    el.style.background = pct >= 90 ? '#C0392B' : '#B9770E';
+    el.textContent = '⚠ Memória do navegador em ' + pct + '%. Quando encher, novos lançamentos não serão salvos. Avise o financeiro para limpar.';
+  } catch (e) {}
 }
 function _idAparelho(){
   let d = null;
@@ -776,6 +794,7 @@ function syncManual(){
 }
 
 function initApp(){
+  _checarEspaco(); setInterval(_checarEspaco, 300000);
   const ms=document.getElementById('sel-mes'),ys=document.getElementById('sel-ano');
   ms.innerHTML=MESES.map((m,i)=>`<option value="${i+1}"${i+1===ST.mes?' selected':''}>${m}</option>`).join('');
   const y=ST.ano;

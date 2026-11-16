@@ -468,6 +468,18 @@ T('R17', 'página do técnico: lança por loja, vê total da semana, não altera
   await N.fechar();
 });
 
+T('R18', 'aviso de memória do navegador quase cheia', async (browser, ok) => {
+  const srv = new Servidor(); srv.raiz = base();
+  const A = await abrirCliente(browser, srv, 'A', NOVO); await espera(1200);
+  const r0 = await A.ev(() => { _checarEspaco(); return !!document.getElementById('aviso-espaco'); });
+  ok('uso baixo: sem aviso', r0 === false, r0);
+  const r1 = await A.ev(() => { const x = 'x'.repeat(1500000); try { for (let i = 0; i < 5; i++) Storage.prototype.setItem.call(localStorage, 'enchendo' + i, x); } catch (e) {} _checarEspaco(); const el = document.getElementById('aviso-espaco'); return el ? el.textContent : null; });
+  ok('uso acima de 70%: mostra o aviso com a porcentagem', r1 && /Memória do navegador em \d+%/.test(r1), r1);
+  const r2 = await A.ev(() => { for (let i = 0; i < 5; i++) localStorage.removeItem('enchendo' + i); Object.keys(localStorage).filter(k => k.indexOf('enchendo') === 0).forEach(k => Storage.prototype.removeItem.call(localStorage, k)); _checarEspaco(); return !!document.getElementById('aviso-espaco'); });
+  ok('liberou espaço: o aviso some', r2 === false, r2);
+  await A.fechar();
+});
+
 T('R13', 'sair: envia o pendente e volta para a tela de login', async (browser, ok) => {
   const srv = new Servidor(); srv.raiz = base();
   const A = await abrirCliente(browser, srv, 'A', NOVO); await espera(1000);
