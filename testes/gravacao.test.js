@@ -11,6 +11,7 @@ const { chromium, Servidor, abrirCliente, espera, canon } = require('./apoio');
 const RAIZ_REPO = path.join(__dirname, '..');
 // PAGINA=/caminho/outro.html permite rodar os mesmos testes contra outra versão da página.
 const NOVO = fs.readFileSync(process.env.PAGINA || path.join(RAIZ_REPO, 'financeiro', 'index.html'), 'utf8');
+const PROD = fs.readFileSync(path.join(RAIZ_REPO, 'financeiro', 'index.html'), 'utf8');
 const TEC = fs.readFileSync(path.join(RAIZ_REPO, 'tecnico-teste', 'index.html'), 'utf8');
 // Versão antiga (a que estava em produção antes da correção), lida do histórico do Git.
 const COMMIT_ANTIGO = '46671b8';
@@ -477,6 +478,30 @@ T('R18', 'aviso de memória do navegador quase cheia', async (browser, ok) => {
   ok('uso acima de 70%: mostra o aviso com a porcentagem', r1 && /Memória do navegador em \d+%/.test(r1), r1);
   const r2 = await A.ev(() => { for (let i = 0; i < 5; i++) localStorage.removeItem('enchendo' + i); Object.keys(localStorage).filter(k => k.indexOf('enchendo') === 0).forEach(k => Storage.prototype.removeItem.call(localStorage, k)); _checarEspaco(); return !!document.getElementById('aviso-espaco'); });
   ok('liberou espaço: o aviso some', r2 === false, r2);
+  await A.fechar();
+});
+
+T('R19', 'site principal: "Manter conectado neste computador"', async (browser, ok) => {
+  const srv = new Servidor(); srv.raiz = base();
+  const A = await abrirCliente(browser, srv, 'A', PROD); await espera(1200);
+  const r = await A.ev(() => {
+    const pass = (c) => { const cr = (typeof CREDS !== 'undefined') ? CREDS : null; return cr; };
+    const cr = pass(); const o = {};
+    // sem marcar: não guarda
+    sessionStorage.clear(); localStorage.removeItem('mrc_login_salvo');
+    document.getElementById('l-user').value = cr.u; document.getElementById('l-pass').value = cr.p; document.getElementById('l-lembrar').checked = false; doLogin();
+    o.semMarcar = localStorage.getItem('mrc_login_salvo'); sessionStorage.clear(); checkAuth(); o.semMarcarAbre = document.getElementById('app').style.display !== 'none';
+    // marcando: guarda e reabre sozinho
+    doLogout(); document.getElementById('l-user').value = cr.u; document.getElementById('l-pass').value = cr.p; document.getElementById('l-lembrar').checked = true; doLogin();
+    o.marcou = localStorage.getItem('mrc_login_salvo'); sessionStorage.clear(); document.getElementById('app').style.display = 'none'; checkAuth();
+    o.marcouAbre = document.getElementById('app').style.display !== 'none' && document.getElementById('login-screen').style.display === 'none';
+    // sair apaga
+    doLogout(); o.aposSair = localStorage.getItem('mrc_login_salvo'); sessionStorage.clear(); checkAuth(); o.aposSairAbre = document.getElementById('app').style.display !== 'none';
+    return o;
+  });
+  ok('sem marcar a caixa: nada fica guardado e fechar a aba desloga', r.semMarcar === null && r.semMarcarAbre === false, r);
+  ok('marcando: guarda o login e uma nova aba abre direto', !!r.marcou && r.marcouAbre === true, r);
+  ok('Sair apaga o login guardado', r.aposSair === null && r.aposSairAbre === false, r);
   await A.fechar();
 });
 

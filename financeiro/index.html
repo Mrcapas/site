@@ -224,7 +224,8 @@ body.dark-mode .mkBg-high{background:#052010!important}
     <div style="font-family:'Syne',sans-serif;font-size:24px;font-weight:800;margin-bottom:4px">MR. CAPAS</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:28px">Sistema de Gestão Financeira</div>
     <div class="fl" style="margin-bottom:12px"><label>Usuário</label><input class="fi" type="text" id="l-user" placeholder="usuário" autocomplete="username"></div>
-    <div class="fl" style="margin-bottom:18px"><label>Senha</label><input class="fi" type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password"></div>
+    <div class="fl" style="margin-bottom:12px"><label>Senha</label><input class="fi" type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password"></div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:18px;cursor:pointer"><input type="checkbox" id="l-lembrar"> Manter conectado neste computador</label>
     <div id="l-err" style="font-size:12px;color:var(--red);margin-bottom:10px;display:none">Usuário ou senha incorretos.</div>
     <button class="btn-gold" style="width:100%" onclick="doLogin()">Entrar</button>
   </div>
@@ -3570,7 +3571,8 @@ function flashSaved() {
 
 // ── AUTENTICAÇÃO ───────────────────────────────────────────────
 function checkAuth() {
-  const ok = sessionStorage.getItem('srcapas_auth');
+  let ok = sessionStorage.getItem('srcapas_auth');
+  if (!ok) { try { ok = localStorage.getItem('mrc_login_salvo'); if (ok) sessionStorage.setItem('srcapas_auth', ok); } catch (e) {} }
   if (ok) {
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app').style.display = '';
@@ -3588,6 +3590,7 @@ function doLogin() {
   const extraOk = CREDS_EXTRA.find(c => c.u === u && c.p === p);
   if (adminOk || extraOk) {
     sessionStorage.setItem('srcapas_auth', u);
+    try { const lem = document.getElementById('l-lembrar'); if (lem && lem.checked) localStorage.setItem('mrc_login_salvo', u); else localStorage.removeItem('mrc_login_salvo'); } catch (e) {}
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app').style.display = '';
     err.style.display = 'none';
@@ -3599,6 +3602,7 @@ function doLogin() {
 }
 function doLogout() {
   sessionStorage.removeItem('srcapas_auth');
+  try { localStorage.removeItem('mrc_login_salvo'); } catch (e) {}
   document.getElementById('app').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
   document.getElementById('l-user').value = '';
