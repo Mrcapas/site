@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Manutenção · Mr. Capas (teste)</title>
+<script>
+// Só abre por https (exceto no computador de quem está desenvolvendo).
+if (location.protocol === 'http:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+  location.replace('https://' + location.host + location.pathname + location.search + location.hash);
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F6F5F2;color:#151515;font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.45}
+[hidden]{display:none!important}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+.faixa-teste{background:#F26A1B;color:#151515;text-align:center;font-size:13px;font-weight:600;padding:6px 12px}
+.card{background:#fff;border:1px solid #E3E1DB;border-radius:14px;padding:22px;margin-bottom:20px}
+.card h2{margin:0 0 14px;font-size:16px;font-weight:700}
+.fi{width:100%;font:inherit;font-size:15px;padding:11px 14px;border:1px solid #BDBAB1;border-radius:10px;background:#fff;min-height:44px}
+.fi:focus-visible,button:focus-visible,a:focus-visible,.nav-item:focus-visible{outline:2px solid #151515;outline-offset:2px}
+.lb{display:block;font-size:13.5px;font-weight:600;margin-bottom:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:10px;min-height:46px;padding:0 18px;font-weight:700;font-size:15px;border:0;background:#F26A1B;color:#151515}
+.btn:disabled{background:#ECEBE7;color:#5E5E5A;cursor:not-allowed}
+.btn-linha{background:#fff;color:#151515;border:1px solid #151515}
+.btn-peq{min-height:38px;padding:0 12px;font-size:14px}
+.erro{color:#B3261E;font-size:14px;min-height:20px;margin:10px 0 0}
+.chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:#ECEBE7;color:#3B3B38;white-space:nowrap}
+.chip.ok{background:#E1F3E4;color:#1E5B2D}
+.chip.off{background:#FBE3E1;color:#8E1B12}
+.centro{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.caixa{width:100%;max-width:400px}
+.marca{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.marca i{width:34px;height:34px;border-radius:8px;background:#F26A1B;color:#151515;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center}
+.marca b{font-size:18px}
+.topo{background:#151515;color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:0 32px;min-height:60px}
+.topo .marca{margin:0}
+.topo .marca b{font-size:16px}
+nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.nav-item{padding:19px 14px 16px;border:0;border-bottom:3px solid transparent;background:none;color:#D6D4CE;font-size:14px;font-weight:500;text-decoration:none}
+.nav-item[aria-current=page]{border-bottom-color:#F26A1B;color:#fff}
+.quem{font-size:14px;color:#D6D4CE;display:flex;align-items:center;gap:12px}
+.quem button{background:none;border:1px solid #D6D4CE;color:#fff;border-radius:8px;padding:6px 12px}
+.quem{margin-left:auto}
+@media (max-width:720px){
+  .topo{padding:10px 16px 0;gap:6px 12px}
+  .topo .marca{order:1}
+  .quem{order:2;font-size:13px;gap:8px}
+  .topo nav{order:3;flex:0 0 100%;display:flex;overflow-x:auto;margin:0 -16px;padding:0 8px;-webkit-overflow-scrolling:touch}
+  .nav-item{white-space:nowrap;padding:12px 12px 10px}
+}
+main{max-width:1100px;margin:0 auto;padding:28px 32px 48px}
+h1{margin:0 0 6px;font-size:26px;line-height:1.2}
+.sub{color:#5E5E5A;font-size:14px;margin-bottom:22px}
+.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;background:#fff;border:1px solid #E3E1DB;border-radius:10px;overflow:clip}
+.t th,.t td{padding:11px 13px;border-bottom:1px solid #E3E1DB;text-align:left;vertical-align:middle}
+.t th{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5E5E5A;background:#FAF9F6;font-weight:600}
+.t tbody tr:last-child td{border-bottom:0}
+.linha{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.linha .campo{flex:1 1 220px}
+.opcoes{display:flex;gap:16px;align-items:center;min-height:44px;font-size:14.5px}
+.opcoes label{display:flex;align-items:center;gap:6px}
+.opcoes input{width:18px;height:18px;accent-color:#F26A1B}
+.nota{font-size:13.5px;color:#5E5E5A;line-height:1.5;margin-top:12px}
+.aviso{background:#FFF3C4;border:1px solid #E0C24A;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#151515;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;max-width:90vw}
+</style>
+</head>
+<body>
+<div class="faixa-teste" id="faixa-teste">Ambiente de teste: não use dados reais de clientes aqui.</div>
+
+<section id="tela-config" class="centro" hidden>
+  <div class="caixa card">
+    <div class="marca"><i>MC</i><b>Manutenção</b></div>
+    <h2>Banco ainda não configurado</h2>
+    <p class="nota" style="margin-top:0">Esta página ainda não está ligada a um projeto Firebase. Siga o passo a passo do arquivo <b>LEIA-ME.md</b> desta pasta e cole a configuração do projeto no começo do script (<code>FIREBASE_CONFIG</code>).</p>
+  </div>
+</section>
+
+<section id="tela-login" class="centro" hidden>
+  <form class="caixa card" id="form-login" autocomplete="on">
+    <div class="marca"><i>MC</i><b>Manutenção</b></div>
+    <label class="lb" for="l-user">Usuário</label>
+    <input class="fi" id="l-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" style="margin-bottom:14px">
+    <label class="lb" for="l-pass">Senha</label>
+    <input class="fi" id="l-pass" name="password" type="password" autocomplete="current-password" style="margin-bottom:14px">
+    <div class="opcoes" style="margin-bottom:6px"><label><input type="checkbox" id="l-manter"> Manter conectado neste computador</label></div>
+    <button class="btn" id="l-entrar" type="submit" style="width:100%;margin-top:8px">Entrar</button>
+    <p class="erro" id="l-erro" role="alert"></p>
+  </form>
+</section>
+
+<section id="tela-primeiro" class="centro" hidden>
+  <form class="caixa card" id="form-primeiro" autocomplete="off">
+    <div class="marca"><i>MC</i><b>Manutenção</b></div>
+    <h2>Primeiro acesso</h2>
+    <p class="nota" style="margin-top:0">Cria o primeiro administrador. Só funciona enquanto o sistema ainda não tem nenhum usuário.</p>
+    <label class="lb" for="p-nome">Nome</label>
+    <input class="fi" id="p-nome" maxlength="60" style="margin-bottom:14px" value="Admin">
+    <label class="lb" for="p-user">Usuário (minúsculas, sem espaço)</label>
+    <input class="fi" id="p-user" maxlength="30" autocapitalize="none" spellcheck="false" style="margin-bottom:14px" value="admin">
+    <label class="lb" for="p-pass">Senha (mínimo 8 caracteres)</label>
+    <input class="fi" id="p-pass" type="password" autocomplete="new-password" style="margin-bottom:14px">
+    <label class="lb" for="p-pass2">Repita a senha</label>
+    <input class="fi" id="p-pass2" type="password" autocomplete="new-password" style="margin-bottom:14px">
+    <button class="btn" id="p-criar" type="submit" style="width:100%;margin-top:8px">Criar administrador</button>
+    <p class="erro" id="p-erro" role="alert"></p>
+    <p class="nota"><a href="#" id="p-voltar">Voltar ao login</a></p>
+  </form>
+</section>
+
+<section id="tela-semacesso" class="centro" hidden>
+  <div class="caixa card">
+    <div class="marca"><i>MC</i><b>Manutenção</b></div>
+    <h2>Sem acesso</h2>
+    <p id="sa-msg" class="nota" style="margin-top:0"></p>
+    <button class="btn btn-linha" id="sa-sair" type="button">Sair</button>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <header class="topo">
+    <div class="marca"><i>MC</i><b>Manutenção</b></div>
+    <nav id="nav" aria-label="Seções"></nav>
+    <div class="quem"><span id="quem-nome"></span><button type="button" id="btn-sair">Sair</button></div>
+  </header>
+  <main id="conteudo" tabindex="-1"></main>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script>
+'use strict';
+// ── CONFIGURAÇÃO ────────────────────────────────────────────────────────────
+// Cole aqui a configuração do projeto Firebase de TESTE do sistema de Manutenção (passo 4 do LEIA-ME.md).
+// Esses valores não são segredo; quem protege os dados são o login e as regras do banco.
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyDo3NDkkUS5SdgYCW-Y4mEaE-5M1WdNjgw',
+  authDomain: 'manutencao-mrcapas-teste.firebaseapp.com',
+  databaseURL: 'https://manutencao-mrcapas-teste-default-rtdb.firebaseio.com',
+  projectId: 'manutencao-mrcapas-teste'
+};
+const AMBIENTE_TESTE = true; // vira false só quando o dono mandar publicar em /manutencao/
+
+const DOMINIO_LOGIN = '@mrcapas.local';
+const LOJAS = { bac: 'Bacaxá', ara: 'Araruama Centro', opn: 'Open Mall' };
+const PERFIS = { admin: 'Admin', vendedor: 'Vendedor', tecnico: 'Técnico' };
+const ABAS = {
+  admin: [['os', 'Ordens de serviço'], ['pagamento', 'Pagamento do técnico'], ['tags', 'Tags de serviço'], ['acessos', 'Acessos']],
+  vendedor: [['os', 'Ordens de serviço']],
+  tecnico: [['os', 'Minhas OS'], ['recebimentos', 'Meus recebimentos']]
+};
+const TAGS_PADRAO = [
+  ['Troca de tela', true], ['Dock de carga', true], ['Troca da tampa traseira', true], ['Troca de bateria', true],
+  ['Troca de vidro', true], ['Reparo de placa', true],
+  ['Remoção de vírus', false], ['Formatação', false], ['Remoção de conta Google', false], ['Banho químico', false], ['Cola de peça solta', false]
+];
+
+// ── APOIO ───────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const emailDoUsuario = u => String(u || '').trim().toLowerCase().replace(/\s+/g, '') + DOMINIO_LOGIN;
+let _toastT = null;
+function aviso(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(_toastT); _toastT = setTimeout(() => { t.hidden = true; }, 3500); }
+function mostrar(qual) {
+  ['tela-config', 'tela-login', 'tela-primeiro', 'tela-semacesso', 'app'].forEach(id => { $(id).hidden = id !== qual; });
+}
+function novoId(prefixo) { return prefixo + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+let db = null, auth = null;
+let criandoAdmin = false; // true enquanto o primeiro acesso cria login + cadastro (evita piscar "Sem acesso")
+let EU = null;          // { uid, nome, usuario, perfil, lojas, ativo }
+let ouvinteAtual = null; // função que desliga o ouvinte da aba aberta
+
+// ── ENTRADA ─────────────────────────────────────────────────────────────────
+function configurado() { return FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== 'PREENCHER' && FIREBASE_CONFIG.databaseURL !== 'PREENCHER'; }
+
+function iniciar() {
+  $('faixa-teste').hidden = !AMBIENTE_TESTE;
+  if (!configurado()) { mostrar('tela-config'); return; }
+  firebase.initializeApp(FIREBASE_CONFIG);
+  db = firebase.database();
+  auth = firebase.auth();
+  mostrar(location.hash === '#primeiro-acesso' ? 'tela-primeiro' : 'tela-login');
+  auth.onAuthStateChanged(aoMudarUsuario);
+}
+
+function aoMudarUsuario(user) {
+  if (criandoAdmin) return;
+  desligarOuvinte();
+  if (!user) { EU = null; mostrar(location.hash === '#primeiro-acesso' ? 'tela-primeiro' : 'tela-login'); return; }
+  db.ref('usuarios/' + user.uid).once('value').then(snap => {
+    const u = snap.val();
+    if (!u || !u.perfil) return semAcesso('Este usuário ainda não foi liberado no sistema. Peça ao admin para criar o seu cadastro.');
+    if (u.ativo !== true) return semAcesso('Seu acesso está desativado. Fale com o admin.');
+    if (!ABAS[u.perfil]) return semAcesso('Perfil de acesso desconhecido. Fale com o admin.');
+    EU = { uid: user.uid, nome: u.nome || u.usuario || '', usuario: u.usuario || '', perfil: u.perfil, lojas: u.lojas || {}, ativo: true };
+    abrirApp();
+  }).catch(e => {
+    semAcesso('Não foi possível verificar o acesso: ' + ((e && e.message) || 'erro'));
+  });
+}
+
+function semAcesso(msg) { $('sa-msg').textContent = msg; mostrar('tela-semacesso'); }
+
+function mensagemDeLogin(e) {
+  const c = (e && e.code) || '';
+  if (c === 'auth/too-many-requests') return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+  if (c === 'auth/network-request-failed') return 'Sem conexão com a internet.';
+  if (c === 'auth/user-disabled') return 'Este usuário está desativado.';
+  return 'Usuário ou senha incorretos.';
+}
+
+function entrar(ev) {
+  ev.preventDefault();
+  const u = $('l-user').value.trim(), p = $('l-pass').value;
+  if (!u || !p) { $('l-erro').textContent = 'Digite o usuário e a senha.'; return; }
+  $('l-erro').textContent = '';
+  const btn = $('l-entrar'); btn.disabled = true;
+  const modo = $('l-manter').checked ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION;
+  Promise.resolve(auth.setPersistence(modo))
+    .then(() => auth.signInWithEmailAndPassword(emailDoUsuario(u), p))
+    .catch(e => { $('l-pass').value = ''; $('l-erro').textContent = mensagemDeLogin(e); })
+    .then(() => { btn.disabled = false; });
+}
+
+// ── PRIMEIRO ACESSO ─────────────────────────────────────────────────────────
+// Cria o login no Authentication e, em seguida, o cadastro usuarios/<uid> como admin.
+// As regras do banco só aceitam esse cadastro enquanto não existe nenhum usuário.
+function abrirPrimeiroAcesso() { $('p-erro').textContent = ''; mostrar('tela-primeiro'); }
+function voltarAoLogin(ev) { if (ev) ev.preventDefault(); history.replaceState(null, '', location.pathname); mostrar('tela-login'); }
+
+function criarPrimeiroAdmin(ev) {
+  ev.preventDefault();
+  const nome = $('p-nome').value.trim(), usuario = $('p-user').value.trim(), p1 = $('p-pass').value, p2 = $('p-pass2').value;
+  const erro = m => { $('p-erro').textContent = m; };
+  if (!nome || nome.length > 60) return erro('Digite o nome (até 60 letras).');
+  if (!/^[a-z0-9._-]{3,30}$/.test(usuario)) return erro('Usuário: de 3 a 30 caracteres, só minúsculas, números, ponto, traço e sublinhado.');
+  if (p1.length < 8) return erro('A senha precisa ter pelo menos 8 caracteres.');
+  if (p1 !== p2) return erro('As duas senhas não são iguais.');
+  erro('');
+  const btn = $('p-criar'); btn.disabled = true; criandoAdmin = true;
+  let usuarioCriado = null;
+  auth.createUserWithEmailAndPassword(emailDoUsuario(usuario), p1)
+    .then(cred => {
+      usuarioCriado = cred.user;
+      return db.ref('usuarios/' + cred.user.uid).set({ nome: nome, usuario: usuario, perfil: 'admin', ativo: true });
+    })
+    .then(() => {
+      criandoAdmin = false; $('p-pass').value = ''; $('p-pass2').value = '';
+      history.replaceState(null, '', location.pathname);
+      aoMudarUsuario(auth.currentUser);
+    })
+    .catch(e => {
+      const code = (e && e.code) || '';
+      let msg;
+      if (code === 'auth/email-already-in-use') msg = 'Este usuário já existe. Se o sistema já tem administrador, volte ao login.';
+      else if (code === 'auth/weak-password') msg = 'Senha fraca demais. Use pelo menos 8 caracteres.';
+      else if (code === 'auth/network-request-failed') msg = 'Sem conexão com a internet.';
+      else msg = 'O sistema já tem usuários, então o primeiro acesso não é mais permitido. Peça ao admin para criar o seu acesso.';
+      // se o login chegou a ser criado mas o cadastro foi recusado, apaga o login para não deixar sobra
+      const alvo = usuarioCriado && (auth.currentUser || usuarioCriado);
+      const limpar = alvo && alvo.delete ? Promise.resolve(alvo.delete()).catch(() => {}) : Promise.resolve();
+      return limpar.then(() => { criandoAdmin = false; $('p-erro').textContent = msg; });
+    })
+    .then(() => { btn.disabled = false; });
+}
+
+function sair() { desligarOuvinte(); auth.signOut(); }
+
+// ── CASCA DO SISTEMA ────────────────────────────────────────────────────────
+function abasDoPerfil() { return ABAS[EU.perfil] || []; }
+
+function abrirApp() {
+  $('quem-nome').textContent = EU.nome + ' · ' + PERFIS[EU.perfil];
+  mostrar('app');
+  irParaAba(abaDoEndereco());
+}
+
+function abaDoEndereco() {
+  const h = (location.hash || '').replace('#', '');
+  return abasDoPerfil().some(a => a[0] === h) ? h : abasDoPerfil()[0][0];
+}
+
+function irParaAba(aba) {
+  if (!abasDoPerfil().some(a => a[0] === aba)) aba = abasDoPerfil()[0][0];
+  desligarOuvinte();
+  if (location.hash !== '#' + aba) history.replaceState(null, '', '#' + aba);
+  $('nav').innerHTML = abasDoPerfil().map(a =>
+    '<a class="nav-item" href="#' + a[0] + '" data-aba="' + a[0] + '"' + (a[0] === aba ? ' aria-current="page"' : '') + '>' + esc(a[1]) + '</a>').join('');
+  const desenhar = { os: telaOS, pagamento: telaPagamento, recebimentos: telaRecebimentos, tags: telaTags, acessos: telaAcessos }[aba];
+  desenhar();
+}
+
+function desligarOuvinte() { if (ouvinteAtual) { try { ouvinteAtual(); } catch (e) {} ouvinteAtual = null; } }
+
+function lojasDoUsuario() {
+  const ids = EU.perfil === 'admin' ? Object.keys(LOJAS) : Object.keys(EU.lojas).filter(l => EU.lojas[l] === true && LOJAS[l]);
+  return ids.map(l => '<span class="chip">' + esc(LOJAS[l]) + '</span>').join(' ');
+}
+
+// ── TELAS ───────────────────────────────────────────────────────────────────
+function telaEmBreve(titulo, texto) {
+  $('conteudo').innerHTML =
+    '<h1>' + esc(titulo) + '</h1><div class="sub">Lojas: ' + lojasDoUsuario() + '</div>' +
+    '<div class="card"><div class="aviso">' + esc(texto) + '</div></div>';
+}
+function telaOS() {
+  telaEmBreve(EU.perfil === 'tecnico' ? 'Minhas OS' : 'Ordens de serviço', 'A abertura e o acompanhamento das OS chegam na próxima etapa. Por enquanto, esta base só confere o login e o perfil.');
+}
+function telaPagamento() { telaEmBreve('Pagamento do técnico', 'O pagamento semanal chega numa etapa posterior.'); }
+function telaRecebimentos() { telaEmBreve('Meus recebimentos', 'A tela de recebimentos do técnico chega junto com o pagamento semanal.'); }
+
+function telaAcessos() {
+  $('conteudo').innerHTML = '<h1>Acessos</h1><div class="sub">Quem pode entrar no sistema</div><div class="card" id="ac-lista">Carregando…</div>' +
+    '<div class="card"><div class="aviso">Por enquanto os usuários são criados no console do Firebase (veja o LEIA-ME.md). A criação por aqui chega depois.</div></div>';
+  db.ref('usuarios').once('value').then(snap => {
+    const us = snap.val() || {};
+    const linhas = Object.keys(us).map(uid => Object.assign({ uid }, us[uid])).sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+    $('ac-lista').innerHTML = linhas.length
+      ? '<table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">Usuário</th><th scope="col">Perfil</th><th scope="col">Lojas</th><th scope="col">Situação</th></tr></thead><tbody>' +
+        linhas.map(u => '<tr><td>' + esc(u.nome) + '</td><td>' + esc(u.usuario) + '</td><td>' + esc(PERFIS[u.perfil] || u.perfil) + '</td><td>' +
+          (u.perfil === 'admin' ? 'Todas' : Object.keys(u.lojas || {}).map(l => esc(LOJAS[l] || l)).join(', ') || '—') + '</td><td>' +
+          '<span class="chip ' + (u.ativo === true ? 'ok' : 'off') + '">' + (u.ativo === true ? 'Ativo' : 'Desativado') + '</span></td></tr>').join('') + '</tbody></table>'
+      : 'Nenhum usuário cadastrado.';
+  }).catch(e => { $('ac-lista').textContent = 'Não foi possível ler os usuários: ' + ((e && e.message) || 'erro'); });
+}
+
+// ── TAGS DE SERVIÇO (admin) ─────────────────────────────────────────────────
+let _tags = {};
+function telaTags() {
+  $('conteudo').innerHTML =
+    '<h1>Tags de serviço</h1><div class="sub">Os tipos de serviço que a loja escolhe ao abrir a OS. Tag “Sem peça” dispensa o comprovante da peça.</div>' +
+    '<div class="card"><h2>Nova tag</h2><form class="linha" id="tg-form">' +
+    '<div class="campo"><label class="lb" for="tg-nome">Nome</label><input class="fi" id="tg-nome" maxlength="40" autocomplete="off"></div>' +
+    '<div><span class="lb">Precisa de peça?</span><div class="opcoes"><label><input type="radio" name="tg-peca" value="1" checked> Com peça</label><label><input type="radio" name="tg-peca" value="0"> Sem peça</label></div></div>' +
+    '<button class="btn" type="submit">Adicionar</button></form><p class="erro" id="tg-erro" role="alert"></p></div>' +
+    '<div class="card"><h2>Tags cadastradas</h2><div id="tg-lista">Carregando…</div></div>';
+  $('tg-form').addEventListener('submit', adicionarTag);
+  const ref = db.ref('tags');
+  const cb = ref.on('value', snap => { _tags = snap.val() || {}; desenharTags(); }, e => {
+    $('tg-lista').textContent = 'Não foi possível ler as tags: ' + ((e && e.message) || 'erro');
+  });
+  ouvinteAtual = () => ref.off('value', cb);
+}
+
+function desenharTags() {
+  const el = $('tg-lista'); if (!el) return;
+  const ids = Object.keys(_tags);
+  if (!ids.length) {
+    el.innerHTML = '<p style="margin:0 0 12px">Nenhuma tag cadastrada ainda.</p><button class="btn btn-linha" type="button" id="tg-padrao">Carregar as tags padrão</button>';
+    $('tg-padrao').addEventListener('click', carregarTagsPadrao);
+    return;
+  }
+  const grupo = (titulo, comPeca) => {
+    const linhas = ids.filter(id => (_tags[id].exigePeca === true) === comPeca)
+      .sort((a, b) => String(_tags[a].nome).localeCompare(String(_tags[b].nome), 'pt-BR'));
+    return '<h3 style="margin:18px 0 8px;font-size:14px">' + titulo + '</h3>' + (linhas.length
+      ? '<table class="t"><tbody>' + linhas.map(id => {
+        const t = _tags[id], on = t.ativo === true;
+        return '<tr data-id="' + esc(id) + '"><td style="width:55%">' + esc(t.nome) + '</td><td><span class="chip ' + (on ? 'ok' : 'off') + '">' + (on ? 'Ativa' : 'Desativada') + '</span></td>' +
+          '<td style="text-align:right"><button class="btn btn-linha btn-peq" type="button" data-acao="renomear">Renomear</button> ' +
+          '<button class="btn btn-linha btn-peq" type="button" data-acao="alternar">' + (on ? 'Desativar' : 'Ativar') + '</button></td></tr>';
+      }).join('') + '</tbody></table>' : '<p class="nota" style="margin:0">Nenhuma.</p>');
+  };
+  el.innerHTML = grupo('Com peça', true) + grupo('Sem peça', false) +
+    '<p class="nota">Tag desativada não aparece para a loja, mas continua valendo nas OS que já a usam. Não há como apagar uma tag em uso.</p>';
+  el.querySelectorAll('button[data-acao]').forEach(b => b.addEventListener('click', () => { const tr = b.closest('tr'); acaoTag(tr.dataset.id, b.dataset.acao, tr); }));
+}
+
+function nomeTagValido(n) { n = String(n || '').trim(); return n.length >= 2 && n.length <= 40 ? n : null; }
+
+function adicionarTag(ev) {
+  ev.preventDefault();
+  const nome = nomeTagValido($('tg-nome').value);
+  if (!nome) { $('tg-erro').textContent = 'Digite um nome de 2 a 40 letras.'; return; }
+  if (tagDuplicada(nome)) { $('tg-erro').textContent = 'Já existe uma tag com esse nome.'; return; }
+  $('tg-erro').textContent = '';
+  const exigePeca = document.querySelector('input[name=tg-peca]:checked').value === '1';
+  db.ref('tags/' + novoId('t')).set({ nome, exigePeca, ativo: true })
+    .then(() => { $('tg-nome').value = ''; aviso('Tag adicionada.'); })
+    .catch(e => { $('tg-erro').textContent = 'Não foi possível salvar: ' + ((e && e.message) || 'erro'); });
+}
+
+function tagDuplicada(nome, ignorarId) {
+  return Object.keys(_tags).some(id => id !== ignorarId && String(_tags[id].nome).toLowerCase() === nome.toLowerCase());
+}
+
+function acaoTag(id, acao, tr) {
+  const t = _tags[id]; if (!t) return;
+  if (acao === 'alternar') {
+    db.ref('tags/' + id + '/ativo').set(t.ativo !== true).catch(e => aviso('Não foi possível salvar: ' + ((e && e.message) || 'erro')));
+    return;
+  }
+  // renomear: a própria linha vira um campo de edição
+  const celNome = tr.children[0], celBotoes = tr.children[2];
+  celNome.innerHTML = '<input class="fi" aria-label="Novo nome da tag" maxlength="40" value="' + esc(t.nome) + '" style="min-height:38px">';
+  const campo = celNome.firstChild; campo.focus(); campo.select();
+  celBotoes.innerHTML = '<button class="btn btn-peq" type="button" data-salvar>Salvar</button> <button class="btn btn-linha btn-peq" type="button" data-cancelar>Cancelar</button>';
+  const salvar = () => {
+    const n = nomeTagValido(campo.value);
+    if (!n) { aviso('Digite um nome de 2 a 40 letras.'); return; }
+    if (n === t.nome) { desenharTags(); return; }
+    if (tagDuplicada(n, id)) { aviso('Já existe uma tag com esse nome.'); return; }
+    db.ref('tags/' + id + '/nome').set(n).catch(e => aviso('Não foi possível salvar: ' + ((e && e.message) || 'erro')));
+  };
+  celBotoes.querySelector('[data-salvar]').addEventListener('click', salvar);
+  celBotoes.querySelector('[data-cancelar]').addEventListener('click', desenharTags);
+  campo.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); salvar(); } else if (ev.key === 'Escape') desenharTags(); });
+}
+
+function carregarTagsPadrao() {
+  Promise.all(TAGS_PADRAO.map(([nome, exigePeca]) => db.ref('tags/' + novoId('t')).set({ nome, exigePeca, ativo: true })))
+    .then(() => aviso('Tags padrão carregadas.'))
+    .catch(e => aviso('Não foi possível salvar: ' + ((e && e.message) || 'erro')));
+}
+
+// ── LIGAÇÕES ────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  $('form-login').addEventListener('submit', entrar);
+  $('form-primeiro').addEventListener('submit', criarPrimeiroAdmin);
+  $('p-voltar').addEventListener('click', voltarAoLogin);
+  $('btn-sair').addEventListener('click', sair);
+  $('sa-sair').addEventListener('click', () => { if (auth) auth.signOut(); mostrar('tela-login'); });
+  $('nav').addEventListener('click', ev => {
+    const a = ev.target.closest('a[data-aba]'); if (!a) return;
+    ev.preventDefault(); irParaAba(a.dataset.aba);
+  });
+  window.addEventListener('hashchange', () => { if (EU) irParaAba(abaDoEndereco()); });
+  iniciar();
+});
+</script>
+</body>
+</html>

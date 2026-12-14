@@ -52,6 +52,8 @@ async function abrirCliente(browser, srv, nome, html, opts = {}) {
   page.on('console', m => { if (m.type() === 'error') c.erros.push(m.text()); });
   await page.exposeFunction('__fb_get', async p => { await quandoOnline(); srv.leituras.push(p); return srv.get(p); });
   await page.exposeFunction('__fb_login', async (email, pw) => { const c = srv.contas[email]; return c && c.pw === pw ? c.uid : null; });
+  await page.exposeFunction('__fb_criarconta', async (email, pw) => { if (srv.contas[email]) return null; const uid = 'novo' + Object.keys(srv.contas).length; srv.contas[email] = { uid, pw }; return uid; });
+  await page.exposeFunction('__fb_apagarconta', async email => { delete srv.contas[email]; return true; });
   await page.exposeFunction('__fb_set', async (p, v) => { await quandoOnline(); srv.set(p, v, nome); return true; });
   await page.exposeFunction('__fb_cas', async (p, esperado, v) => {
     await quandoOnline();

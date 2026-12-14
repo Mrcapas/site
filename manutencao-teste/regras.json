@@ -1,0 +1,53 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "usuarios": {
+      ".read": "auth != null && root.child('usuarios').child(auth.uid).child('perfil').val() === 'admin' && root.child('usuarios').child(auth.uid).child('ativo').val() === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "(auth != null && root.child('usuarios').child(auth.uid).child('perfil').val() === 'admin' && root.child('usuarios').child(auth.uid).child('ativo').val() === true) || (auth != null && auth.uid === $uid && !root.child('usuarios').exists() && newData.child('perfil').val() === 'admin' && newData.child('ativo').val() === true)",
+        ".validate": "newData.hasChildren(['nome', 'usuario', 'perfil', 'ativo'])",
+        "nome": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+        },
+        "usuario": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 30 && newData.val().matches(/^[a-z0-9._-]+$/)"
+        },
+        "perfil": {
+          ".validate": "newData.val() === 'admin' || newData.val() === 'vendedor' || newData.val() === 'tecnico'"
+        },
+        "ativo": {
+          ".validate": "newData.isBoolean()"
+        },
+        "lojas": {
+          "$loja": {
+            ".validate": "($loja === 'bac' || $loja === 'ara' || $loja === 'opn') && newData.val() === true"
+          }
+        },
+        "$outro": {
+          ".validate": false
+        }
+      }
+    },
+    "tags": {
+      ".read": "auth != null && root.child('usuarios').child(auth.uid).child('ativo').val() === true",
+      "$id": {
+        ".write": "auth != null && root.child('usuarios').child(auth.uid).child('perfil').val() === 'admin' && root.child('usuarios').child(auth.uid).child('ativo').val() === true",
+        ".validate": "newData.hasChildren(['nome', 'exigePeca', 'ativo'])",
+        "nome": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 40"
+        },
+        "exigePeca": {
+          ".validate": "newData.isBoolean()"
+        },
+        "ativo": {
+          ".validate": "newData.isBoolean()"
+        },
+        "$outro": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}

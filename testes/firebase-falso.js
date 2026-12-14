@@ -39,7 +39,13 @@
   function getU() { try { return JSON.parse(sessionStorage.getItem('__fbUser') || 'null'); } catch (e) { return null; } }
   function setU(u) { try { if (u) sessionStorage.setItem('__fbUser', JSON.stringify(u)); else sessionStorage.removeItem('__fbUser'); } catch (e) {} }
   var auth = {
-    get currentUser() { return getU(); },
+    get currentUser() { var u = getU(); if (!u) return null; u.delete = function () { window.__fbApagou = (window.__fbApagou || 0) + 1; return window.__fb_apagarconta(u.email).then(function () { setU(null); authCbs.forEach(function (cb) { cb(null); }); }); }; return u; },
+    createUserWithEmailAndPassword: function (email, pw) {
+      return window.__fb_criarconta(email, pw).then(function (uid) {
+        if (!uid) { var e = new Error('em uso'); e.code = 'auth/email-already-in-use'; throw e; }
+        var u = { uid: uid, email: email }; setU(u); authCbs.forEach(function (cb) { cb(u); }); return { user: u };
+      });
+    },
     onAuthStateChanged: function (cb) { authCbs.push(cb); setTimeout(function () { cb(getU()); }, 5); return function () { }; },
     signInWithEmailAndPassword: function (email, pw) {
       return window.__fb_login(email, pw).then(function (uid) {
