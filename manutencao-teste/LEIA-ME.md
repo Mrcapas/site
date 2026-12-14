@@ -1,8 +1,9 @@
-# Manutenção Mr. Capas — ambiente de teste (Etapa 1: base)
+# Manutenção Mr. Capas — ambiente de teste (Etapas 1 e 2)
 
-Esta pasta é o **sistema novo de Manutenção**, separado do financeiro. Ainda é só o esqueleto:
-login por usuário e senha, três perfis (Admin, Vendedor, Técnico), cadastro das **tags de serviço** pelo admin
-e a lista de acessos. A abertura da OS e o resto do fluxo vêm nas próximas etapas.
+Esta pasta é o **sistema novo de Manutenção**, separado do financeiro. O que já funciona:
+login por usuário e senha, três perfis (Admin, Vendedor, Técnico), cadastro das **tags de serviço**,
+criação de acessos pelo admin e a **abertura da OS** com numeração por loja. O andamento da OS
+(orçamento aprovado, reparo, entrega, fechamento), a impressão e os anexos vêm nas próximas etapas.
 
 Nada daqui vai para `/manutencao/` (produção) sem o dono pedir. Enquanto isso, tudo roda só em
 `/manutencao-teste/`, com um banco Firebase **de teste, novo e vazio**. Não use dados reais de clientes nele.
@@ -10,9 +11,11 @@ Nada daqui vai para `/manutencao/` (produção) sem o dono pedir. Enquanto isso,
 ## Arquivos
 
 - `index.html` — a página inteira (um arquivo só).
-- `regras.json` — regras de segurança do Realtime Database desta etapa. Tudo fica negado, exceto `usuarios` e `tags`.
-- `../testes/regras-manutencao.test.js` — 77 verificações das regras (`node testes/regras-manutencao.test.js`).
-- `../testes/manutencao-base.test.js` — 92 verificações da página no navegador, com Firebase simulado
+- `regras.json` — regras de segurança do Realtime Database. Negam tudo, menos o que já existe:
+  `usuarios`, `tags`, `os`, `os_sensivel` e `contadores`. **Sempre que este arquivo mudar, cole o conteúdo
+  novo em Realtime Database → Regras → Publicar**, senão o sistema passa a receber "permission denied".
+- `../testes/regras-manutencao.test.js` — 122 verificações das regras (`node testes/regras-manutencao.test.js`).
+- `../testes/manutencao-base.test.js` — 137 verificações da página no navegador, com Firebase simulado
   (`node testes/manutencao-base.test.js`).
 
 ## O que só você pode fazer (console do Firebase)
@@ -60,12 +63,21 @@ Eu não digito senhas nem mexo na sua conta. Estes passos são seus, uma vez só
 4. Em *Acessos* → *Novo acesso*, criar um vendedor (com loja marcada) e um técnico. O admin continua logado.
 5. Entrar com o acesso novo: o técnico vê 2 abas (Minhas OS, Meus recebimentos) e o vendedor só Ordens de serviço.
 6. Em *Minha senha*, trocar a senha com a atual conferida.
-7. Um usuário com `ativo` = `false`, ou que existe no Authentication mas não em `usuarios/`, vê "Sem acesso".
+7. Em *Ordens de serviço* → *Abrir OS*, abrir uma OS de teste. O número sai como `BAC-2026-0001`
+   (ou a sigla da loja escolhida) e a OS aparece na lista.
+8. Entrar como técnico e abrir a mesma OS: o CPF e o e-mail do cliente **não** aparecem.
+9. Um usuário com `ativo` = `false`, ou que existe no Authentication mas não em `usuarios/`, vê "Sem acesso".
 
 ## Limites desta etapa (de propósito)
 
 - Não dá para apagar um acesso pelo sistema, só desativar (o histórico da pessoa fica nas OS).
 - Se alguém esquecer a senha, não há como redefinir por aqui: crie um acesso novo e desative o antigo.
 - Tag desativada some para a loja, mas continua valendo nas OS que já a usam; não existe apagar tag.
-- Nenhum dado de cliente é gravado ainda. Quando a Etapa 2 chegar, CPF/RG/e-mail ficarão em um nó separado,
-  que o técnico não consegue ler (as regras dessa parte serão escritas e testadas antes).
+- CPF, RG e e-mail do cliente ficam em `os_sensivel`, separados da OS. As regras do banco impedem o técnico
+  de ler esse nó, e a tela do técnico nem chega a pedir.
+- A OS, depois de aberta, ainda não pode ser alterada: o andamento (análise, reparo, entrega, fechamento),
+  a impressão e os anexos chegam nas próximas etapas. As regras recusam qualquer alteração por enquanto.
+- O número da OS vem de um contador por loja e ano (`contadores/<loja>/<ano>`), que anda de um em um.
+  Se a gravação da OS falhar depois de reservar o número, aquele número fica sem uso; buraco na sequência
+  é normal e preferível a número repetido.
+- Valores ficam em centavos (`orcamentoCent`, `sinal.valorCent`) para não haver erro de arredondamento.

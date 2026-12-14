@@ -6,6 +6,8 @@
 const fs = require('fs');
 const path = require('path');
 const { chromium, Servidor, abrirCliente } = require('./apoio.js');
+const { permitido } = require('./regras-avaliador.js');
+const REGRAS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manutencao-teste', 'regras.json'), 'utf8'));
 
 const PAGINA = process.env.PAGINA || path.join(__dirname, '..', 'manutencao-teste', 'index.html');
 const URL = 'https://www.mrcapas.com.br/manutencao-teste/';
@@ -35,6 +37,29 @@ function banco(srv) {
   };
 }
 
+const ANO = new Date().getFullYear();
+// tags de serviço para as telas de OS (o teste das tags, B8, precisa do banco sem tags)
+function comTags(srv) {
+  srv.raiz.tags = {
+    t1: { nome: 'Troca de tela', exigePeca: true, ativo: true },
+    t2: { nome: 'Formatação', exigePeca: false, ativo: true },
+    t3: { nome: 'Troca de bateria', exigePeca: true, ativo: false }
+  };
+  return srv;
+}
+async function preencherOS(page, mudancas) {
+  const v = Object.assign({ nome: 'Marcos Antônio de Souza', doc: '111.444.777-35', tel: '(22) 98888-7766', mail: '',
+    modelo: 'Samsung Galaxy A15', defeito: 'Tela quebrada, touch não responde',
+    estado: 'Liga. Trinca no canto superior direito.', analise: '', orc: '280,00', sinal: '', tag: 't1' }, mudancas || {});
+  await page.fill('#c-nome', v.nome); await page.fill('#c-doc', v.doc); await page.fill('#c-tel', v.tel); await page.fill('#c-mail', v.mail);
+  await page.fill('#a-mod', v.modelo); await page.fill('#a-def', v.defeito); await page.fill('#a-est', v.estado);
+  await page.fill('#t-ana', v.analise); await page.fill('#t-orc', v.orc); await page.fill('#t-sinal', v.sinal);
+  if (v.prazo) await page.fill('#t-prazo', v.prazo);
+  if (v.forma) await page.selectOption('#t-forma', v.forma);
+  if (v.acess) await page.check('#t-acess');
+  for (const t of (v.tag ? [].concat(v.tag) : [])) await page.check('input[name=os-tag][value=' + t + ']');
+  return v;
+}
 const textos = (page, sel) => page.$$eval(sel, els => els.map(e => e.textContent.trim()));
 const visivel = (page, sel) => page.$eval(sel, e => !e.hidden && e.offsetParent !== null).catch(() => false);
 const errosReais = c => c.erros.filter(e => !/Failed to load resource|ERR_FAILED|fonts\./.test(e));
@@ -372,6 +397,156 @@ const abrir = (browser, srv, opts = {}) => abrirCliente(browser, srv, 'c', opts.
     confere(!srv.contas['teste.novo@mrcapas.local'], 'B19: o login criado deveria ter sido apagado');
     confere(await visivel(c.page, '#app'), 'B19: o admin deveria continuar dentro');
     confere((await c.page.textContent('#quem-nome')) === 'Admin · Admin', 'B19: o admin deveria continuar sendo o admin');
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B20', 'vendedor abre uma OS: número, dados separados e passa pelas regras reais', async srv => {
+    comTags(srv);
+    const c = await abrir(browser, srv, { uid: 'ven', url: URL + '#os/abrir' });
+    await c.page.waitForSelector('#os-form');
+    await preencherOS(c.page, { mail: 'marcos@email.com', analise: 'Trocar display', sinal: '50,00', forma: 'pix', acess: true });
+    const antes = JSON.parse(JSON.stringify(srv.raiz));
+    await c.page.click('#os-salvar');
+    await c.page.waitForFunction(() => location.hash.split('/').length === 3);
+    const id = ANO + '-0001';
+    const os = (srv.raiz.os || {}).bac && srv.raiz.os.bac[id];
+    confere(!!os, 'B20: a OS deveria estar gravada em os/bac/' + id + ': ' + JSON.stringify(Object.keys(srv.raiz.os || {})));
+    if (os) {
+      confere(os.numero === 'BAC-' + id, 'B20: número: ' + os.numero);
+      confere(os.seq === 1 && os.ano === ANO && os.loja === 'bac' && os.status === 'aberta', 'B20: cabeçalho: ' + JSON.stringify([os.seq, os.ano, os.loja, os.status]));
+      confere(typeof os.criadaEm === 'number' && os.criadaEm > 1700000000000, 'B20: criadaEm deveria ser o relógio do servidor: ' + os.criadaEm);
+      confere(os.criadaPor.uid === 'ven' && os.criadaPor.nome === 'Gabrielly', 'B20: criadaPor: ' + JSON.stringify(os.criadaPor));
+      confere(os.cliente.nome === 'Marcos Antônio de Souza' && os.cliente.telefone === '(22) 98888-7766', 'B20: cliente: ' + JSON.stringify(os.cliente));
+      confere(JSON.stringify(os.tags) === '{"t1":true}', 'B20: tags: ' + JSON.stringify(os.tags));
+      confere(os.orcamentoCent === 28000, 'B20: orçamento em centavos: ' + os.orcamentoCent);
+      confere(os.sinal && os.sinal.valorCent === 5000 && os.sinal.forma === 'pix', 'B20: sinal: ' + JSON.stringify(os.sinal));
+      confere(os.acessoriosDevolvidos === true, 'B20: acessórios devolvidos deveria ser true');
+      confere(JSON.stringify(os).indexOf('111.444.777') < 0, 'B20: o CPF não pode estar no nó da OS');
+      confere(JSON.stringify(os).indexOf('@email.com') < 0, 'B20: o e-mail não pode estar no nó da OS');
+    }
+    const sens = (srv.raiz.os_sensivel || {}).bac && srv.raiz.os_sensivel.bac[id];
+    confere(sens && sens.doc === '111.444.777-35' && sens.email === 'marcos@email.com', 'B20: dados sensíveis: ' + JSON.stringify(sens));
+    confere((srv.raiz.contadores || {}).bac[ANO] === 1, 'B20: o contador da loja deveria estar em 1');
+    // o que a tela gravou tem de passar pelas regras de verdade
+    confere(permitido(REGRAS, antes, { op: 'write', path: 'os/bac/' + id, novo: os, auth: { uid: 'ven' }, agora: os.criadaEm }),
+      'B20: as regras do banco recusariam a OS que a tela gravou');
+    confere(permitido(REGRAS, antes, { op: 'write', path: 'os_sensivel/bac/' + id, novo: sens, auth: { uid: 'ven' }, agora: os.criadaEm }),
+      'B20: as regras recusariam os dados sensíveis que a tela gravou');
+    await c.page.waitForFunction(() => document.querySelector('#conteudo').textContent.includes('Orçamento'));
+    const txt = await c.page.textContent('#conteudo');
+    confere(txt.includes('BAC-' + id) && txt.includes('111.444.777-35') && txt.includes('R$ 280,00'), 'B20: o detalhe deveria mostrar número, CPF e valor');
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B21', 'a abertura recusa dados inválidos e não grava nada', async srv => {
+    comTags(srv);
+    const c = await abrir(browser, srv, { uid: 'ven', url: URL + '#os/abrir' });
+    await c.page.waitForSelector('#os-form');
+    const tenta = async (mudancas, trecho) => {
+      await preencherOS(c.page, mudancas);
+      await c.page.click('#os-salvar');
+      const msg = await c.page.textContent('#os-erro');
+      confere(msg.includes(trecho), `B21: ${JSON.stringify(mudancas)} deveria dizer "${trecho}": ${msg}`);
+    };
+    await tenta({ doc: '111.444.777-00' }, 'CPF ou RG inválido');
+    await tenta({ doc: '123' }, 'CPF ou RG inválido');
+    await tenta({ tel: '9988' }, 'Telefone inválido');
+    await tenta({ nome: 'M' }, 'nome do cliente');
+    await tenta({ modelo: '' }, 'marca e o modelo');
+    await tenta({ estado: '' }, 'estado em que o aparelho');
+    await tenta({ orc: 'uns trezentos' }, 'Orçamento inválido');
+    await tenta({ sinal: '400,00' }, 'sinal não pode ser maior');
+    await tenta({ prazo: '2020-01-01' }, 'data que já passou');
+    await tenta({ mail: 'semarroba' }, 'E-mail inválido');
+    confere(!srv.raiz.os, 'B21: nenhuma OS pode ter sido gravada');
+    confere(!srv.raiz.contadores, 'B21: o contador não pode ter andado');
+    // sem tag nenhuma: volta aos dados bons e desmarca a tag
+    await preencherOS(c.page);
+    await c.page.uncheck('input[name=os-tag][value=t1]');
+    await c.page.click('#os-salvar');
+    await c.page.waitForFunction(() => document.getElementById('os-erro').textContent.includes('tag'));
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B22', 'cada OS pega o próximo número da loja, sem repetir', async srv => {
+    comTags(srv);
+    srv.raiz.contadores = { bac: { [ANO]: 15 } };
+    const c = await abrir(browser, srv, { uid: 'ven', url: URL + '#os/abrir' });
+    await c.page.waitForSelector('#os-form');
+    await preencherOS(c.page);
+    await c.page.click('#os-salvar');
+    await c.page.waitForFunction(() => location.hash.split('/').length === 3);
+    confere(!!srv.raiz.os.bac[ANO + '-0016'], 'B22: a primeira deveria ser a 0016: ' + Object.keys(srv.raiz.os.bac));
+    await c.page.evaluate(() => { location.hash = '#os/abrir'; });
+    await c.page.waitForSelector('#os-form');
+    await preencherOS(c.page, { nome: 'Outra Cliente' });
+    await c.page.click('#os-salvar');
+    await c.page.waitForFunction(() => location.hash.indexOf('0017') > 0);
+    confere(!!srv.raiz.os.bac[ANO + '-0017'], 'B22: a segunda deveria ser a 0017: ' + Object.keys(srv.raiz.os.bac));
+    confere(srv.raiz.contadores.bac[ANO] === 17, 'B22: contador: ' + srv.raiz.contadores.bac[ANO]);
+    confere(srv.raiz.os.bac[ANO + '-0017'].cliente.nome === 'Outra Cliente', 'B22: a segunda OS deveria ser da outra cliente');
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B23', 'o técnico vê a OS, mas não o CPF, e não abre OS', async srv => {
+    comTags(srv);
+    const id = ANO + '-0003';
+    srv.raiz.os = { bac: { [id]: {
+      numero: 'BAC-' + id, seq: 3, ano: ANO, loja: 'bac', status: 'aberta', criadaEm: 1765000000000,
+      criadaPor: { uid: 'ven', nome: 'Gabrielly' }, cliente: { nome: 'Dona Marta', telefone: '(22) 98888-7766' },
+      aparelho: { modelo: 'Moto G54', defeito: 'Não carrega', estado: 'Liga normalmente.' },
+      tags: { t1: true }, orcamentoCent: 15000, prazo: '2030-01-10' } } };
+    srv.raiz.os_sensivel = { bac: { [id]: { doc: '111.444.777-35', email: 'marta@email.com' } } };
+    const c = await abrir(browser, srv, { uid: 'tec', url: URL + '#os' });
+    await c.page.waitForSelector('#os-lista table');
+    confere(!(await c.page.$('[data-ir="os/abrir"]')), 'B23: o técnico não deveria ver o botão de abrir OS');
+    await c.page.click('#os-lista tr.clicavel');
+    await c.page.waitForFunction(() => document.querySelector('#conteudo h1') && document.querySelector('#conteudo h1').textContent.includes('BAC-'));
+    const txt = await c.page.textContent('#conteudo');
+    confere(txt.includes('Dona Marta') && txt.includes('Moto G54'), 'B23: deveria ver cliente e aparelho');
+    confere(!txt.includes('111.444.777') && !txt.includes('marta@email.com'), 'B23: NÃO pode ver CPF nem e-mail');
+    confere(txt.includes('não aparece para o seu perfil'), 'B23: deveria explicar por que o CPF não aparece');
+    // pelo endereço direto também não
+    await c.page.evaluate(() => { location.hash = '#os/abrir'; });
+    await c.page.waitForFunction(() => location.hash === '#os');
+    confere(!(await c.page.$('#os-form')), 'B23: o técnico não pode abrir o formulário pelo endereço');
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B24', 'a lista filtra por busca e troca de loja', async srv => {
+    comTags(srv);
+    const mk = (loja, n, nome) => ({ numero: PREF[loja] + '-' + ANO + '-000' + n, seq: n, ano: ANO, loja: loja, status: 'aberta',
+      criadaEm: 1765000000000, criadaPor: { uid: 'adm', nome: 'Admin' }, cliente: { nome: nome, telefone: '(22) 98888-7766' },
+      aparelho: { modelo: 'Moto G54', defeito: 'Não liga', estado: 'ok' }, tags: { t1: true }, orcamentoCent: 100, prazo: '2030-01-10' });
+    const PREF = { bac: 'BAC', ara: 'ARA', opn: 'OPN' };
+    srv.raiz.os = {
+      bac: { [ANO + '-0001']: mk('bac', 1, 'Ana Paula'), [ANO + '-0002']: mk('bac', 2, 'Bruno Lima') },
+      ara: { [ANO + '-0001']: mk('ara', 1, 'Carla Dias') }
+    };
+    const c = await abrir(browser, srv, { uid: 'adm', url: URL + '#os' });
+    await c.page.waitForSelector('#os-lista table');
+    let linhas = await textos(c.page, '#os-lista tbody tr td:nth-child(2)');
+    confere(JSON.stringify(linhas) === '["Bruno Lima","Ana Paula"]', 'B24: deveria listar a mais nova primeiro: ' + JSON.stringify(linhas));
+    await c.page.fill('#os-busca', 'ana');
+    await c.page.waitForFunction(() => document.querySelectorAll('#os-lista tbody tr').length === 1);
+    confere((await c.page.textContent('#os-lista tbody')).includes('Ana Paula'), 'B24: a busca deveria achar a Ana');
+    await c.page.fill('#os-busca', '');
+    await c.page.selectOption('#os-loja', 'ara');
+    await c.page.waitForFunction(() => { const t = document.querySelector('#os-lista tbody'); return t && t.textContent.includes('Carla'); });
+    linhas = await textos(c.page, '#os-lista tbody tr td:nth-child(2)');
+    confere(JSON.stringify(linhas) === '["Carla Dias"]', 'B24: deveria mostrar só a OS de Araruama: ' + JSON.stringify(linhas));
+    confere(errosReais(c).length === 0, 'B24: erros no console: ' + errosReais(c).join(' | '));
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B25', 'vendedor de uma loja só não escolhe loja, e sem tags a abertura avisa', async srv => {
+    const c = await abrir(browser, srv, { uid: 'ven', url: URL + '#os' });
+    await c.page.waitForFunction(() => { const e = document.getElementById('os-lista'); return e && e.textContent.indexOf('Carregando') < 0; });
+    confere(!(await c.page.$('select#os-loja')), 'B25: com uma loja só não deveria haver seletor de loja');
+    confere((await c.page.textContent('#os-lista')).includes('Nenhuma OS aberta'), 'B25: deveria avisar que não há OS');
+    await c.page.click('[data-ir="os/abrir"]');
+    await c.page.waitForFunction(() => document.querySelector('#conteudo').textContent.includes('Nenhuma tag'));
+    confere(!(await c.page.$('#os-form')), 'B25: sem tags cadastradas não deveria montar o formulário');
     await c.fechar();
   });
 

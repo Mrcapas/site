@@ -15,8 +15,12 @@ const banco = {
     venOff: { nome: 'Kauã', usuario: 'kaua', perfil: 'vendedor', ativo: false, lojas: { bac: true } },
     tec: { nome: 'Emerson', usuario: 'emerson', perfil: 'tecnico', ativo: true, lojas: { bac: true, ara: true, opn: true } }
   },
-  tags: { t1: { nome: 'Troca de tela', exigePeca: true, ativo: true } }
+  tags: { t1: { nome: 'Troca de tela', exigePeca: true, ativo: true }, t2: { nome: 'Formatação', exigePeca: false, ativo: true } },
+  contadores: { bac: { 2026: 15 } },
+  os: { bac: { '2026-0015': { numero: 'BAC-2026-0015', seq: 15, ano: 2026, loja: 'bac', status: 'aberta' } } },
+  os_sensivel: { bac: { '2026-0015': { doc: '111.444.777-35' } } }
 };
+const AGORA = 1700000000000;
 const U = uid => ({ uid });
 let ok = 0, falhas = [];
 function t(nome, esperado, args) {
@@ -98,13 +102,97 @@ tv('primeiro acesso: não grava tag', false, 'novoUid', 'tags/x', { nome: 'Teste
 grNao('com usuários já criados, ninguém se promove a admin', 'usuarios/novoUid', primeiro, U('novoUid'));
 grNao('com usuários já criados, vendedor não cria admin para si', 'usuarios/ven', { ...banco.usuarios.ven, perfil: 'admin' }, U('ven'));
 
+// ---- OS: quem enxerga o quê
+lerOk('admin lê as OS de qualquer loja', 'os/ara', U('adm'));
+lerOk('vendedor lê as OS da loja dele', 'os/bac', U('ven'));
+lerNao('vendedor não lê as OS de outra loja', 'os/ara', U('ven'));
+lerOk('técnico lê as OS das lojas dele', 'os/bac', U('tec'));
+lerNao('anônimo não lê OS', 'os/bac', null);
+lerNao('desativado não lê OS', 'os/bac', U('venOff'));
+
+// ---- o ponto central: CPF e RG ficam fora do alcance do técnico
+lerNao('TÉCNICO NÃO LÊ CPF/RG do cliente', 'os_sensivel/bac', U('tec'));
+lerNao('técnico não lê o CPF nem de uma OS específica', 'os_sensivel/bac/2026-0015', U('tec'));
+lerNao('técnico não lê o campo doc direto', 'os_sensivel/bac/2026-0015/doc', U('tec'));
+lerOk('vendedor da loja lê o CPF', 'os_sensivel/bac', U('ven'));
+lerNao('vendedor de outra loja não lê o CPF', 'os_sensivel/ara', U('ven'));
+lerOk('admin lê o CPF', 'os_sensivel/bac', U('adm'));
+lerNao('anônimo não lê o CPF', 'os_sensivel/bac', null);
+
+// ---- abertura da OS
+const osNova = {
+  numero: 'BAC-2026-0016', seq: 16, ano: 2026, loja: 'bac', status: 'aberta',
+  criadaEm: AGORA, criadaPor: { uid: 'ven', nome: 'Gabrielly' },
+  cliente: { nome: 'Marcos Antônio de Souza', telefone: '(22) 90000-0000' },
+  aparelho: { modelo: 'Samsung Galaxy A15', defeito: 'Tela quebrada', estado: 'Liga. Trinca no canto da tela.' },
+  tags: { t1: true }, orcamentoCent: 28000, prazo: '2026-12-22'
+};
+const CAM = 'os/bac/2026-0016';
+const gr = (n, esperado, valor, auth, caminho) => t(n, esperado, { op: 'write', path: caminho || CAM, novo: valor, auth: auth, agora: AGORA });
+
+gr('vendedor abre OS na loja dele', true, osNova, U('ven'));
+gr('admin abre OS', true, Object.assign({}, osNova, { criadaPor: { uid: 'adm', nome: 'Admin' } }), U('adm'));
+gr('vendedor não abre OS em outra loja', false, Object.assign({}, osNova, { numero: 'ARA-2026-0016', loja: 'ara' }), U('ven'), 'os/ara/2026-0016');
+gr('TÉCNICO NÃO ABRE OS', false, Object.assign({}, osNova, { criadaPor: { uid: 'tec', nome: 'Emerson' } }), U('tec'));
+gr('anônimo não abre OS', false, osNova, null);
+gr('vendedor desativado não abre OS', false, osNova, U('venOff'));
+gr('OS já existente não pode ser alterada nesta etapa', false, Object.assign({}, osNova, { numero: 'BAC-2026-0015', seq: 15 }), U('ven'), 'os/bac/2026-0015');
+gr('status não pode sair de aberta na abertura', false, Object.assign({}, osNova, { status: 'pronto' }), U('ven'));
+gr('a loja gravada tem de ser a da chave', false, Object.assign({}, osNova, { loja: 'ara' }), U('ven'));
+gr('o número tem de combinar com a chave', false, Object.assign({}, osNova, { numero: 'BAC-2026-0099' }), U('ven'));
+gr('a data da abertura é a do servidor', false, Object.assign({}, osNova, { criadaEm: AGORA - 90000 }), U('ven'));
+gr('não dá para abrir OS em nome de outro', false, Object.assign({}, osNova, { criadaPor: { uid: 'tec', nome: 'Emerson' } }), U('ven'));
+gr('OS sem cliente', false, (() => { const o = Object.assign({}, osNova); delete o.cliente; return o; })(), U('ven'));
+gr('OS sem tag nenhuma', false, Object.assign({}, osNova, { tags: {} }), U('ven'));
+gr('tag que não existe no cadastro', false, Object.assign({}, osNova, { tags: { inventada: true } }), U('ven'));
+gr('tag marcada com valor falso', false, Object.assign({}, osNova, { tags: { t1: false } }), U('ven'));
+gr('duas tags válidas', true, Object.assign({}, osNova, { tags: { t1: true, t2: true } }), U('ven'));
+gr('campo a mais na OS', false, Object.assign({}, osNova, { cpf: '111.444.777-35' }), U('ven'));
+gr('CPF escondido dentro do cliente', false, Object.assign({}, osNova, { cliente: { nome: 'Marcos', telefone: '(22) 90000-0000', doc: '111.444.777-35' } }), U('ven'));
+gr('orçamento negativo', false, Object.assign({}, osNova, { orcamentoCent: -100 }), U('ven'));
+gr('orçamento zerado (a definir depois da análise)', true, Object.assign({}, osNova, { orcamentoCent: 0 }), U('ven'));
+gr('prazo fora do formato', false, Object.assign({}, osNova, { prazo: '22/12/2026' }), U('ven'));
+gr('nome de cliente curto demais', false, Object.assign({}, osNova, { cliente: { nome: 'M', telefone: '(22) 90000-0000' } }), U('ven'));
+gr('com análise e sinal em dinheiro', true, Object.assign({}, osNova, { analise: 'Trocar display', sinal: { valorCent: 5000, forma: 'dinheiro' }, acessoriosDevolvidos: true }), U('ven'));
+gr('forma de sinal inventada', false, Object.assign({}, osNova, { sinal: { valorCent: 5000, forma: 'boleto' } }), U('ven'));
+gr('sinal sem valor', false, Object.assign({}, osNova, { sinal: { forma: 'pix' } }), U('ven'));
+
+// ---- dados sensíveis do cliente
+const SEN = 'os_sensivel/bac/2026-0016';
+gr('vendedor grava CPF do cliente', true, { doc: '111.444.777-35' }, U('ven'), SEN);
+gr('com e-mail também', true, { doc: '111.444.777-35', email: 'cliente@email.com' }, U('ven'), SEN);
+gr('técnico não grava CPF', false, { doc: '111.444.777-35' }, U('tec'), SEN);
+gr('sem o documento', false, { email: 'cliente@email.com' }, U('ven'), SEN);
+gr('campo a mais nos dados sensíveis', false, { doc: '111.444.777-35', senha: '1234' }, U('ven'), SEN);
+gr('e-mail sem arroba', false, { doc: '111.444.777-35', email: 'clienteemail.com' }, U('ven'), SEN);
+gr('não dá para trocar o CPF de uma OS já aberta', false, { doc: '999.999.999-99' }, U('ven'), 'os_sensivel/bac/2026-0015');
+
+// ---- contador de números, um por loja e ano
+gr('o contador anda de um em um', true, 16, U('ven'), 'contadores/bac/2026');
+gr('não dá para pular número', false, 18, U('ven'), 'contadores/bac/2026');
+gr('não dá para voltar o contador', false, 14, U('ven'), 'contadores/bac/2026');
+gr('loja nova começa no 1', true, 1, U('adm'), 'contadores/opn/2026');
+gr('loja nova não começa no 5', false, 5, U('adm'), 'contadores/opn/2026');
+gr('técnico não mexe no contador', false, 16, U('tec'), 'contadores/bac/2026');
+gr('vendedor não mexe no contador de outra loja', false, 1, U('ven'), 'contadores/ara/2026');
+lerOk('vendedor lê o contador da loja dele', 'contadores/bac', U('ven'));
+
 // ---- tudo o que ainda não tem regra fica fechado, até para o admin
-for (const caminho of ['os', 'os/BAC-2026-0001', 'os_sensivel/BAC-2026-0001', 'historico', 'acertos', 'contadores/bac', '_qualquer']) {
+for (const caminho of ['historico', 'acertos', 'pagamentos', '_qualquer']) {
   lerNao(`admin não lê ${caminho} (sem regra)`, caminho, U('adm'));
   grNao(`admin não grava ${caminho} (sem regra)`, caminho, { x: 1 }, U('adm'));
   lerNao(`técnico não lê ${caminho} (sem regra)`, caminho, U('tec'));
 }
 grNao('ninguém grava na raiz', '/', { usuarios: {} }, U('adm'));
+
+// ---- o Firebase aceita um só curinga ($algo) por nível: o console recusa dois
+(function conferirCuringas(no, caminho) {
+  if (!no || typeof no !== 'object') return;
+  const curingas = Object.keys(no).filter(k => k.startsWith('$'));
+  ok++;
+  if (curingas.length > 1) { ok--; falhas.push('dois curingas em ' + caminho + ': ' + curingas.join(', ')); }
+  Object.keys(no).forEach(k => { if (!k.startsWith('.')) conferirCuringas(no[k], caminho + '/' + k); });
+})(regras.rules, '');
 
 console.log(`${ok} verificações passaram, ${falhas.length} falharam`);
 falhas.forEach(f => console.log('  FALHA: ' + f));

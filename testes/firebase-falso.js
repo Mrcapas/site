@@ -16,7 +16,14 @@
   Ref.prototype.on = function (ev, cb) { (cbs[this.p] = cbs[this.p] || []).push(cb); window.__fb_listen(this.p); return cb; };
   Ref.prototype.off = function () { cbs[this.p] = []; window.__fb_unlisten(this.p); };
   Ref.prototype.once = function () { var p = this.p; return new Promise(function (res) { setTimeout(function () { window.__fb_get(p).then(function (v) { res(snap(v)); }); }, window.__fbAtrasoOnce || 30); }); };
-  Ref.prototype.set = function (v) { return window.__fb_set(this.p, v === undefined ? null : v).then(function () { }); };
+  // ServerValue.TIMESTAMP: o servidor troca pelo relógio dele na hora de gravar
+  function resolverSv(v) {
+    if (v === null || typeof v !== 'object') return v;
+    if (v['.sv'] === 'timestamp') return Date.now();
+    if (Array.isArray(v)) return v.map(resolverSv);
+    var o = {}; Object.keys(v).forEach(function (k) { o[k] = resolverSv(v[k]); }); return o;
+  }
+  Ref.prototype.set = function (v) { return window.__fb_set(this.p, v === undefined ? null : resolverSv(v)).then(function () { }); };
   Ref.prototype.update = function (o) { var self = this; return Promise.all(Object.keys(o).map(function (k) { return self.child(k).set(o[k]); })).then(function () { }); };
   Ref.prototype.transaction = function (fn) {
     var p = this.p;
@@ -97,6 +104,7 @@
     database: function () { return db; },
     auth: function () { return auth; }
   };
+  window.firebase.database.ServerValue = { TIMESTAMP: { '.sv': 'timestamp' } };
   window.firebase.auth.EmailAuthProvider = { credential: function (email, password) { return { email: email, password: password }; } };
   window.firebase.auth.Auth = { Persistence: { SESSION: 'session', LOCAL: 'local', NONE: 'none' } };
 })();

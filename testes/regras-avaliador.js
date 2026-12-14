@@ -7,6 +7,7 @@
 String.prototype.matches = function (re) { return re.test(String(this)); };
 String.prototype.beginsWith = function (s) { return String(this).startsWith(s); };
 String.prototype.contains = function (s) { return String(this).includes(s); };
+String.prototype.endsWith = String.prototype.endsWith || function (s) { return String(this).slice(-s.length) === s; };
 
 const clone = v => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 const partes = p => String(p || '').split('/').filter(Boolean);

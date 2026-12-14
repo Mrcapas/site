@@ -70,6 +70,28 @@ h1{margin:0 0 6px;font-size:26px;line-height:1.2}
 .opcoes label{display:flex;align-items:center;gap:6px}
 .opcoes input{width:18px;height:18px;accent-color:#F26A1B}
 .nota{font-size:13.5px;color:#5E5E5A;line-height:1.5;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:16px}
+.row>div{flex:1 1 240px;min-width:0}
+.pick{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid #BDBAB1;border-radius:10px;font-size:14px;background:#fff;min-height:44px;box-sizing:border-box;cursor:pointer}
+.pick input{width:18px;height:18px;accent-color:#F26A1B;margin:0}
+.pick.marcada{border-color:#F26A1B;background:#FDEBDD}
+.grupo{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.grupo-tit{font-size:13px;font-weight:600;color:#5E5E5A;margin:2px 0 8px}
+.grupo-tit span{font-weight:400}
+textarea.fi{min-height:84px;resize:vertical;font:inherit}
+.lado{flex:1 1 300px;min-width:0}
+.principal{flex:2 1 600px;min-width:0}
+.colunas{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.card-escuro{background:#151515;color:#fff;border-color:#151515}
+.card-escuro .lb{color:#D6D4CE}
+.migalha{font-size:13.5px;color:#5E5E5A;margin-bottom:10px}
+.migalha a{color:#5E5E5A;text-decoration:underline}
+.t tbody tr.clicavel{cursor:pointer}
+.t tbody tr.clicavel:hover{background:#FAF9F6}
+.dados{display:flex;flex-wrap:wrap;gap:18px 32px;margin:0}
+.dados div{min-width:150px}
+.dados dt{font-size:12.5px;color:#5E5E5A;margin-bottom:2px}
+.dados dd{margin:0;font-size:15px}
 .overlay{position:fixed;inset:0;background:rgba(21,21,21,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
 .overlay[hidden]{display:none}
 .overlay .caixa{margin:0;max-height:90vh;overflow:auto}
@@ -305,22 +327,29 @@ function abasDoPerfil() { return ABAS[EU.perfil] || []; }
 function abrirApp() {
   $('quem-nome').textContent = EU.nome + ' · ' + PERFIS[EU.perfil];
   mostrar('app');
-  irParaAba(abaDoEndereco());
+  desenharRota();
 }
 
+// O endereço é #aba ou #aba/resto, por exemplo #os/abrir e #os/bac/2026-0016.
+function rotaAtual() { return (location.hash || '').replace('#', '').split('/').filter(Boolean); }
 function abaDoEndereco() {
-  const h = (location.hash || '').replace('#', '');
-  return abasDoPerfil().some(a => a[0] === h) ? h : abasDoPerfil()[0][0];
+  const r = rotaAtual()[0];
+  return abasDoPerfil().some(a => a[0] === r) ? r : abasDoPerfil()[0][0];
 }
+function navegar(destino) {
+  if (location.hash === '#' + destino) desenharRota(); else location.hash = '#' + destino;
+}
+function irParaAba(aba) { navegar(aba); }
 
-function irParaAba(aba) {
-  if (!abasDoPerfil().some(a => a[0] === aba)) aba = abasDoPerfil()[0][0];
+function desenharRota() {
+  _geracao++;
+  const aba = abaDoEndereco();
+  if (rotaAtual()[0] !== aba) history.replaceState(null, '', '#' + aba);
   desligarOuvinte();
-  if (location.hash !== '#' + aba) history.replaceState(null, '', '#' + aba);
   $('nav').innerHTML = abasDoPerfil().map(a =>
     '<a class="nav-item" href="#' + a[0] + '" data-aba="' + a[0] + '"' + (a[0] === aba ? ' aria-current="page"' : '') + '>' + esc(a[1]) + '</a>').join('');
   const desenhar = { os: telaOS, pagamento: telaPagamento, recebimentos: telaRecebimentos, tags: telaTags, acessos: telaAcessos }[aba];
-  desenhar();
+  desenhar(rotaAtual().slice(1));
 }
 
 function desligarOuvinte() { if (ouvinteAtual) { try { ouvinteAtual(); } catch (e) {} ouvinteAtual = null; } }
@@ -330,15 +359,389 @@ function lojasDoUsuario() {
   return ids.map(l => '<span class="chip">' + esc(LOJAS[l]) + '</span>').join(' ');
 }
 
+// ── APOIO DAS OS ────────────────────────────────────────────────────────────
+const PREFIXO = { bac: 'BAC', ara: 'ARA', opn: 'OPN' };
+const STATUS = { aberta: 'Aberta' };
+const FORMAS = { dinheiro: 'Dinheiro', pix: 'PIX', cartao: 'Cartão' };
+let _lojaAtual = null;
+// Cada desenho de tela recebe um número. Uma leitura que termina depois de o usuário
+// ter trocado de tela não pode escrever no conteúdo: a trava descarta a resposta atrasada.
+let _geracao = 0;
+function telaAindaAberta() { const g = _geracao; return () => g === _geracao; }
+
+function idsDasLojas() {
+  return EU.perfil === 'admin' ? Object.keys(LOJAS) : Object.keys(EU.lojas || {}).filter(l => EU.lojas[l] === true && LOJAS[l]);
+}
+function lojaEscolhida() {
+  const ids = idsDasLojas();
+  if (!ids.length) return null;
+  if (!_lojaAtual || ids.indexOf(_lojaAtual) < 0) _lojaAtual = ids[0];
+  return _lojaAtual;
+}
+function podeAbrirOS() { return EU.perfil === 'admin' || EU.perfil === 'vendedor'; }
+// CPF, RG e e-mail do cliente: admin e loja veem; o técnico não
+function podeVerCliente() { return EU.perfil === 'admin' || EU.perfil === 'vendedor'; }
+
+const soDigitos = v => String(v == null ? '' : v).replace(/\D/g, '');
+
+// CPF com conferência dos dois dígitos verificadores
+function cpfValido(valor) {
+  const n = soDigitos(valor);
+  if (n.length !== 11 || /^(\d)\1{10}$/.test(n)) return false;
+  let soma = 0;
+  for (let i = 0; i < 9; i++) soma += Number(n[i]) * (10 - i);
+  let d1 = (soma * 10) % 11; if (d1 === 10) d1 = 0;
+  if (d1 !== Number(n[9])) return false;
+  soma = 0;
+  for (let i = 0; i < 10; i++) soma += Number(n[i]) * (11 - i);
+  let d2 = (soma * 10) % 11; if (d2 === 10) d2 = 0;
+  return d2 === Number(n[10]);
+}
+
+// aceita CPF (com dígito conferido e formatado) ou RG (texto livre curto)
+function documentoValido(valor) {
+  const t = String(valor || '').trim();
+  const n = soDigitos(t);
+  if (n.length === 11) return cpfValido(t) ? n.slice(0, 3) + '.' + n.slice(3, 6) + '.' + n.slice(6, 9) + '-' + n.slice(9) : null;
+  return t.length >= 5 && t.length <= 30 ? t : null;
+}
+
+function telefoneValido(valor) {
+  const n = soDigitos(valor);
+  if (n.length === 11) return '(' + n.slice(0, 2) + ') ' + n.slice(2, 7) + '-' + n.slice(7);
+  if (n.length === 10) return '(' + n.slice(0, 2) + ') ' + n.slice(2, 6) + '-' + n.slice(6);
+  return null;
+}
+
+// "280,00", "280", "1.280,50" → centavos. Devolve null se não der para entender.
+function centavosDe(texto) {
+  let t = String(texto == null ? '' : texto).trim().replace(/^R\$\s*/i, '').replace(/\s/g, '');
+  if (t === '') return 0;
+  if (!/^[0-9.,]+$/.test(t)) return null;
+  if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.');
+  else if (!/^\d+\.\d{1,2}$/.test(t)) t = t.replace(/\./g, '');
+  const n = Number(t);
+  if (!isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
+}
+const reais = cent => (Number(cent || 0) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function dataHoraBr(ms) {
+  if (!ms) return '—';
+  const d = new Date(ms);
+  return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+function dataBr(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : (iso || '—');
+}
+function hojeIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
 // ── TELAS ───────────────────────────────────────────────────────────────────
 function telaEmBreve(titulo, texto) {
   $('conteudo').innerHTML =
     '<h1>' + esc(titulo) + '</h1><div class="sub">Lojas: ' + lojasDoUsuario() + '</div>' +
     '<div class="card"><div class="aviso">' + esc(texto) + '</div></div>';
 }
-function telaOS() {
-  telaEmBreve(EU.perfil === 'tecnico' ? 'Minhas OS' : 'Ordens de serviço', 'A abertura e o acompanhamento das OS chegam na próxima etapa. Por enquanto, esta base só confere o login e o perfil.');
+function telaOS(sub) {
+  sub = sub || [];
+  if (sub[0] === 'abrir') return telaAbrirOS();
+  if (sub.length >= 2) return telaDetalheOS(sub[0], sub[1]);
+  return telaListaOS();
 }
+
+// ── LISTA DE OS ─────────────────────────────────────────────────────────────
+let _os = {};
+function tituloOS() { return EU.perfil === 'tecnico' ? 'Minhas OS' : 'Ordens de serviço'; }
+
+function telaListaOS() {
+  const loja = lojaEscolhida(), ids = idsDasLojas();
+  if (!loja) {
+    $('conteudo').innerHTML = '<h1>' + esc(tituloOS()) + '</h1>' +
+      '<div class="card"><div class="aviso">Nenhuma loja está liberada no seu acesso. Peça ao admin para marcar a loja no seu cadastro.</div></div>';
+    return;
+  }
+  $('conteudo').innerHTML =
+    '<h1>' + esc(tituloOS()) + '</h1>' +
+    '<div class="sub">As ordens de serviço da loja, da mais nova para a mais antiga.</div>' +
+    '<div class="card"><div class="linha">' +
+      '<div class="campo" style="flex:0 1 240px"><label class="lb" for="os-loja">Loja</label>' +
+      (ids.length > 1
+        ? '<select class="fi" id="os-loja">' + ids.map(l => '<option value="' + l + '"' + (l === loja ? ' selected' : '') + '>' + esc(LOJAS[l]) + '</option>').join('') + '</select>'
+        : '<div class="fi" id="os-loja" style="display:flex;align-items:center">' + esc(LOJAS[loja]) + '</div>') +
+      '</div>' +
+      '<div class="campo" style="flex:0 1 200px"><label class="lb" for="os-busca">Buscar</label>' +
+      '<input class="fi" id="os-busca" placeholder="número ou cliente" autocomplete="off"></div>' +
+      (podeAbrirOS() ? '<button class="btn" type="button" data-ir="os/abrir">Abrir OS</button>' : '') +
+    '</div></div>' +
+    '<div class="card"><div id="os-lista">Carregando…</div></div>' +
+    (EU.perfil === 'tecnico' ? '<div class="card"><div class="aviso">Por enquanto aparecem todas as OS das suas lojas. A atribuição por técnico chega junto com o andamento da OS.</div></div>' : '');
+  if (ids.length > 1) $('os-loja').addEventListener('change', ev => { _lojaAtual = ev.target.value; _os = {}; desligarOuvinte(); telaListaOS(); });
+  $('os-busca').addEventListener('input', desenharListaOS);
+  const ref = db.ref('os/' + loja);
+  const cb = ref.on('value', snap => { _os = snap.val() || {}; desenharListaOS(); }, e => {
+    $('os-lista').textContent = 'Não foi possível ler as OS: ' + ((e && e.message) || 'erro');
+  });
+  ouvinteAtual = () => ref.off('value', cb);
+}
+
+function desenharListaOS() {
+  const el = $('os-lista'); if (!el) return;
+  const busca = ($('os-busca') ? $('os-busca').value : '').trim().toLowerCase();
+  let linhas = Object.keys(_os).map(id => Object.assign({ id: id }, _os[id])).sort((a, b) => (b.seq || 0) - (a.seq || 0));
+  if (busca) linhas = linhas.filter(o =>
+    String(o.numero || '').toLowerCase().indexOf(busca) >= 0 ||
+    String((o.cliente || {}).nome || '').toLowerCase().indexOf(busca) >= 0);
+  if (!linhas.length) {
+    el.innerHTML = Object.keys(_os).length
+      ? '<p style="margin:0">Nenhuma OS encontrada para essa busca.</p>'
+      : '<p style="margin:0 0 4px">Nenhuma OS aberta nesta loja ainda.</p>' + (podeAbrirOS() ? '<p class="nota">Use o botão “Abrir OS” para registrar a primeira.</p>' : '');
+    return;
+  }
+  el.innerHTML = '<table class="t"><thead><tr><th scope="col">Número</th><th scope="col">Cliente</th><th scope="col">Aparelho</th><th scope="col">Aberta em</th><th scope="col">Prazo</th><th scope="col">Situação</th></tr></thead><tbody>' +
+    linhas.map(o => '<tr class="clicavel" data-ir="os/' + esc(o.loja) + '/' + esc(o.id) + '">' +
+      '<td style="font-weight:600">' + esc(o.numero) + '</td>' +
+      '<td>' + esc((o.cliente || {}).nome) + '</td>' +
+      '<td>' + esc((o.aparelho || {}).modelo) + '</td>' +
+      '<td>' + esc(dataHoraBr(o.criadaEm)) + '</td>' +
+      '<td>' + esc(dataBr(o.prazo)) + '</td>' +
+      '<td><span class="chip ok">' + esc(STATUS[o.status] || o.status) + '</span></td></tr>').join('') +
+    '</tbody></table>';
+}
+
+// ── ABERTURA DA OS ──────────────────────────────────────────────────────────
+function telaAbrirOS() {
+  if (!podeAbrirOS()) { navegar('os'); return; }
+  const loja = lojaEscolhida(), ids = idsDasLojas();
+  if (!loja) { navegar('os'); return; }
+  $('conteudo').innerHTML = '<div class="migalha"><a href="#os" data-ir="os">Ordens de serviço</a> / Abrir OS</div>' +
+    '<h1>Abrir ordem de serviço</h1><div class="card">Carregando as tags de serviço…</div>';
+  const naTela = telaAindaAberta();
+  db.ref('tags').once('value').then(snap => {
+    if (!naTela()) return;
+    const tags = snap.val() || {};
+    const ativas = Object.keys(tags).filter(id => tags[id] && tags[id].ativo === true);
+    if (!ativas.length) {
+      $('conteudo').innerHTML = '<div class="migalha"><a href="#os" data-ir="os">Ordens de serviço</a> / Abrir OS</div><h1>Abrir ordem de serviço</h1>' +
+        '<div class="card"><div class="aviso">Nenhuma tag de serviço cadastrada. O admin precisa cadastrar as tags em “Tags de serviço” antes de abrir OS.</div></div>';
+      return;
+    }
+    desenharFormOS(loja, ids, tags, ativas);
+  }).catch(e => {
+    if (!naTela()) return;
+    $('conteudo').innerHTML = '<div class="card">Não foi possível ler as tags: ' + esc((e && e.message) || 'erro') + '</div>';
+  });
+}
+
+function desenharFormOS(loja, ids, tags, ativas) {
+  const grupo = (comPeca) => {
+    const lista = ativas.filter(id => !!tags[id].exigePeca === comPeca);
+    if (!lista.length) return '';
+    return '<div class="grupo-tit">' + (comPeca ? 'Com peça <span>(exigem comprovante da peça para fechar)</span>' : 'Sem peça <span>(não exigem comprovante da peça)</span>') + '</div>' +
+      '<div class="grupo">' + lista.map(id =>
+        '<label class="pick"><input type="checkbox" name="os-tag" value="' + esc(id) + '"> ' + esc(tags[id].nome) + '</label>').join('') + '</div>';
+  };
+  $('conteudo').innerHTML =
+    '<div class="migalha"><a href="#os" data-ir="os">Ordens de serviço</a> / Abrir OS</div>' +
+    '<h1>Abrir ordem de serviço</h1>' +
+    '<form id="os-form" autocomplete="off"><div class="colunas">' +
+      '<div class="principal">' +
+        '<div class="card"><h2>Cliente</h2>' +
+          '<div class="row">' +
+            '<div><label class="lb" for="c-nome">Nome completo</label><input class="fi" id="c-nome" maxlength="80"></div>' +
+            '<div><label class="lb" for="c-doc">CPF ou RG</label><input class="fi" id="c-doc" maxlength="30" inputmode="numeric"></div>' +
+          '</div>' +
+          '<div class="row" style="margin-bottom:0">' +
+            '<div><label class="lb" for="c-tel">Telefone com DDD</label><input class="fi" id="c-tel" maxlength="20" inputmode="tel"></div>' +
+            '<div><label class="lb" for="c-mail">E-mail <small>(opcional)</small></label><input class="fi" id="c-mail" maxlength="120" inputmode="email"></div>' +
+          '</div>' +
+          '<p class="nota">CPF ou RG e e-mail ficam guardados à parte, onde o técnico não enxerga.</p>' +
+        '</div>' +
+        '<div class="card"><h2>Aparelho</h2>' +
+          '<div class="row">' +
+            '<div><label class="lb" for="a-mod">Marca e modelo</label><input class="fi" id="a-mod" maxlength="60"></div>' +
+            '<div><label class="lb" for="a-def">Defeito relatado pelo cliente</label><input class="fi" id="a-def" maxlength="300"></div>' +
+          '</div>' +
+          '<label class="lb" for="a-est">Estado em que o aparelho foi entregue <small>(se liga ou não, trincas, arranhões, amassados, botões, câmera, umidade)</small></label>' +
+          '<textarea class="fi" id="a-est" maxlength="1500" style="min-height:110px"></textarea>' +
+          '<div class="aviso" style="margin-top:14px">Senha, PIN ou padrão de desbloqueio: o cliente escreve ou desenha no papel da OS. O sistema não guarda esse dado.</div>' +
+        '</div>' +
+        '<div class="card"><h2>Atendimento</h2>' +
+          '<label class="lb" for="t-ana">Análise inicial <small>(opcional)</small></label>' +
+          '<textarea class="fi" id="t-ana" maxlength="1000" style="margin-bottom:16px"></textarea>' +
+          '<div class="lb">Tags de serviço <small>(escolha uma ou mais)</small></div>' +
+          grupo(true) + grupo(false) +
+          '<div class="row">' +
+            '<div><label class="lb" for="t-orc">Orçamento (R$)</label><input class="fi" id="t-orc" inputmode="decimal" placeholder="0,00"></div>' +
+            '<div><label class="lb" for="t-prazo">Prazo de entrega</label><input class="fi" id="t-prazo" type="date" value="' + esc(prazoPadrao()) + '"></div>' +
+          '</div>' +
+          '<div class="row" style="margin-bottom:0">' +
+            '<div><label class="lb" for="t-sinal">Sinal recebido (R$) <small>(opcional)</small></label><input class="fi" id="t-sinal" inputmode="decimal" placeholder="0,00"></div>' +
+            '<div><label class="lb" for="t-forma">Forma do sinal</label><select class="fi" id="t-forma">' +
+              Object.keys(FORMAS).map(f => '<option value="' + f + '">' + esc(FORMAS[f]) + '</option>').join('') + '</select></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="lado">' +
+        '<div class="card card-escuro">' +
+          '<div class="lb" style="margin-bottom:10px">Esta OS</div>' +
+          (ids.length > 1
+            ? '<select class="fi" id="os-loja-nova" style="margin-bottom:12px">' + ids.map(l => '<option value="' + l + '"' + (l === loja ? ' selected' : '') + '>' + esc(LOJAS[l]) + '</option>').join('') + '</select>'
+            : '<div style="font-size:15px;margin-bottom:12px">Loja: ' + esc(LOJAS[loja]) + '</div>') +
+          '<div style="font-size:14px;line-height:1.7;color:#D6D4CE">Atendente: ' + esc(EU.nome) + '<br>Número e data: gerados ao abrir</div>' +
+        '</div>' +
+        '<div class="card" style="background:#FDEBDD;border-color:#F2B98F">' +
+          '<div style="font-weight:700;margin-bottom:6px">Acessórios, chip e cartão de memória</div>' +
+          '<div style="font-size:14px;line-height:1.55;margin-bottom:14px">Não ficam com a loja. Devolva ao cliente antes de receber o aparelho; isso consta no termo da OS.</div>' +
+          '<label class="pick" style="background:#fff"><input type="checkbox" id="t-acess"> Devolvi tudo ao cliente</label>' +
+        '</div>' +
+        '<div class="card">' +
+          '<button class="btn" type="submit" id="os-salvar" style="width:100%">Abrir OS</button>' +
+          '<p class="erro" id="os-erro" role="alert"></p>' +
+          '<p class="nota">A OS abre com cliente, aparelho, estado, ao menos uma tag e o prazo preenchidos. A impressão da OS e da ordem de entrega chega na próxima etapa.</p>' +
+        '</div>' +
+      '</div>' +
+    '</div></form>';
+  $('os-form').addEventListener('submit', abrirOS);
+  $('conteudo').querySelectorAll('.pick').forEach(l => {
+    const cx = l.querySelector('input');
+    const pinta = () => l.classList.toggle('marcada', cx.checked);
+    cx.addEventListener('change', pinta); pinta();
+  });
+  if (ids.length > 1) $('os-loja-nova').addEventListener('change', ev => { _lojaAtual = ev.target.value; });
+}
+
+function prazoPadrao() {
+  const d = new Date(); d.setDate(d.getDate() + 3);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function abrirOS(ev) {
+  ev.preventDefault();
+  const erro = m => { $('os-erro').textContent = m; };
+  const loja = $('os-loja-nova') ? $('os-loja-nova').value : lojaEscolhida();
+  if (idsDasLojas().indexOf(loja) < 0) return erro('Loja inválida para o seu acesso.');
+  const nome = $('c-nome').value.trim().replace(/\s+/g, ' ');
+  const doc = $('c-doc').value.trim(), tel = $('c-tel').value.trim(), mail = $('c-mail').value.trim();
+  const modelo = $('a-mod').value.trim(), defeito = $('a-def').value.trim(), estado = $('a-est').value.trim();
+  const analise = $('t-ana').value.trim();
+  const tags = {};
+  $('conteudo').querySelectorAll('input[name=os-tag]:checked').forEach(c => { tags[c.value] = true; });
+  const orc = centavosDe($('t-orc').value), sinal = centavosDe($('t-sinal').value);
+  const prazo = $('t-prazo').value;
+
+  if (nome.length < 2) return erro('Digite o nome do cliente.');
+  const docLimpo = documentoValido(doc);
+  if (!docLimpo) return erro('CPF ou RG inválido. Se for CPF, confira os números; se for RG, digite ao menos 5 caracteres.');
+  const telLimpo = telefoneValido(tel);
+  if (!telLimpo) return erro('Telefone inválido. Digite com DDD, por exemplo (22) 90000-0000.');
+  if (mail && (mail.indexOf('@') < 0 || mail.length < 5)) return erro('E-mail inválido. Deixe em branco se o cliente não tiver.');
+  if (modelo.length < 2) return erro('Digite a marca e o modelo do aparelho.');
+  if (defeito.length < 2) return erro('Digite o defeito relatado pelo cliente.');
+  if (estado.length < 2) return erro('Descreva o estado em que o aparelho foi entregue.');
+  if (!Object.keys(tags).length) return erro('Marque ao menos uma tag de serviço.');
+  if (orc === null) return erro('Orçamento inválido. Use o formato 280,00.');
+  if (sinal === null) return erro('Sinal inválido. Use o formato 50,00.');
+  if (sinal > 0 && orc > 0 && sinal > orc) return erro('O sinal não pode ser maior que o orçamento.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(prazo)) return erro('Escolha o prazo de entrega.');
+  if (prazo < hojeIso()) return erro('O prazo de entrega não pode ser uma data que já passou.');
+  erro('');
+
+  const btn = $('os-salvar'); btn.disabled = true; btn.textContent = 'Abrindo…';
+  const ano = new Date().getFullYear();
+  proximoNumero(loja, ano).then(seq => {
+    const id = ano + '-' + String(seq).padStart(4, '0');
+    const os = {
+      numero: PREFIXO[loja] + '-' + id, seq: seq, ano: ano, loja: loja, status: 'aberta',
+      criadaEm: firebase.database.ServerValue.TIMESTAMP,
+      criadaPor: { uid: EU.uid, nome: EU.nome },
+      cliente: { nome: nome, telefone: telLimpo },
+      aparelho: { modelo: modelo, defeito: defeito, estado: estado },
+      tags: tags, orcamentoCent: orc, prazo: prazo,
+      acessoriosDevolvidos: $('t-acess').checked
+    };
+    if (analise) os.analise = analise;
+    if (sinal > 0) os.sinal = { valorCent: sinal, forma: $('t-forma').value };
+    const sens = { doc: docLimpo };
+    if (mail) sens.email = mail;
+    const mapa = {};
+    mapa['os/' + loja + '/' + id] = os;
+    mapa['os_sensivel/' + loja + '/' + id] = sens;
+    return db.ref().update(mapa).then(() => {
+      aviso('OS ' + os.numero + ' aberta.');
+      navegar('os/' + loja + '/' + id);
+    });
+  }).catch(e => {
+    btn.disabled = false; btn.textContent = 'Abrir OS';
+    erro('Não deu para abrir a OS: ' + ((e && e.message) || 'erro'));
+  });
+}
+
+// o contador de cada loja anda de um em um; a transação evita dois números iguais
+function proximoNumero(loja, ano) {
+  return db.ref('contadores/' + loja + '/' + ano).transaction(n => (n || 0) + 1).then(r => {
+    if (!r.committed) throw new Error('não foi possível reservar o número da OS');
+    return r.snapshot.val();
+  });
+}
+
+// ── DETALHE DA OS ───────────────────────────────────────────────────────────
+function telaDetalheOS(loja, id) {
+  if (idsDasLojas().indexOf(loja) < 0) { navegar('os'); return; }
+  $('conteudo').innerHTML = '<div class="migalha"><a href="#os" data-ir="os">Ordens de serviço</a> / OS</div><div class="card">Carregando…</div>';
+  const naTela = telaAindaAberta();
+  db.ref('os/' + loja + '/' + id).once('value').then(snap => {
+    if (!naTela()) return;
+    const o = snap.val();
+    if (!o) { $('conteudo').innerHTML = '<div class="card">OS não encontrada.</div>'; return; }
+    // CPF, RG e e-mail só para quem pode ver: o técnico nem chega a pedir, e as regras do banco negam de todo jeito
+    if (!podeVerCliente()) return desenharDetalheOS(o, {}, false);
+    return db.ref('os_sensivel/' + loja + '/' + id).once('value')
+      .then(s2 => { if (naTela()) desenharDetalheOS(o, s2.val() || {}, true); })
+      .catch(() => { if (naTela()) desenharDetalheOS(o, {}, false); });
+  }).catch(e => {
+    if (!naTela()) return;
+    $('conteudo').innerHTML = '<div class="card">Não foi possível ler a OS: ' + esc((e && e.message) || 'erro') + '</div>';
+  });
+}
+
+function desenharDetalheOS(o, sens, podeVer) {
+  const dado = (rotulo, valor) => '<div><dt>' + esc(rotulo) + '</dt><dd>' + esc(valor || '—') + '</dd></div>';
+  const tagsNomes = Object.keys(o.tags || {}).map(id => (_tags[id] && _tags[id].nome) || id);
+  $('conteudo').innerHTML =
+    '<div class="migalha"><a href="#os" data-ir="os">Ordens de serviço</a> / ' + esc(o.numero) + '</div>' +
+    '<h1>' + esc(o.numero) + ' <span class="chip ok" style="vertical-align:middle;font-size:13px">' + esc(STATUS[o.status] || o.status) + '</span></h1>' +
+    '<div class="sub">' + esc(LOJAS[o.loja] || o.loja) + ' · aberta em ' + esc(dataHoraBr(o.criadaEm)) + ' por ' + esc((o.criadaPor || {}).nome) + '</div>' +
+    '<div class="card"><h2>Cliente</h2><dl class="dados">' +
+      dado('Nome', (o.cliente || {}).nome) + dado('Telefone', (o.cliente || {}).telefone) +
+      (podeVer ? dado('CPF ou RG', sens.doc) + dado('E-mail', sens.email)
+               : '<div><dt>CPF ou RG</dt><dd style="color:#5E5E5A">não aparece para o seu perfil</dd></div>') +
+    '</dl></div>' +
+    '<div class="card"><h2>Aparelho</h2><dl class="dados">' +
+      dado('Marca e modelo', (o.aparelho || {}).modelo) + dado('Defeito relatado', (o.aparelho || {}).defeito) +
+    '</dl><div style="margin-top:16px"><dt style="font-size:12.5px;color:#5E5E5A;margin-bottom:2px">Estado na entrada</dt>' +
+      '<div style="white-space:pre-wrap">' + esc((o.aparelho || {}).estado) + '</div></div>' +
+      '<p class="nota">Acessórios e chip: ' + (o.acessoriosDevolvidos ? 'devolvidos ao cliente na entrada.' : 'não marcados como devolvidos.') + '</p></div>' +
+    '<div class="card"><h2>Atendimento</h2><dl class="dados">' +
+      dado('Orçamento', 'R$ ' + reais(o.orcamentoCent)) +
+      dado('Prazo de entrega', dataBr(o.prazo)) +
+      dado('Sinal', o.sinal ? 'R$ ' + reais(o.sinal.valorCent) + ' em ' + (FORMAS[o.sinal.forma] || o.sinal.forma) : 'nenhum') +
+      dado('Serviços', tagsNomes.join(', ')) +
+    '</dl>' + (o.analise ? '<div style="margin-top:16px"><dt style="font-size:12.5px;color:#5E5E5A;margin-bottom:2px">Análise inicial</dt><div style="white-space:pre-wrap">' + esc(o.analise) + '</div></div>' : '') + '</div>' +
+    '<div class="card"><div class="aviso">O andamento da OS (orçamento aprovado, reparo, entrega e fechamento) e a impressão chegam na próxima etapa.</div></div>';
+  // nomes das tags podem não estar carregados ainda
+  if (!Object.keys(_tags).length && Object.keys(o.tags || {}).length) {
+    const naTela = telaAindaAberta();
+    db.ref('tags').once('value').then(s => {
+      if (!naTela() || !Object.keys(s.val() || {}).length) return;
+      _tags = s.val(); desenharDetalheOS(o, sens, podeVer);
+    }).catch(() => {});
+  }
+}
+
 function telaPagamento() { telaEmBreve('Pagamento do técnico', 'O pagamento semanal chega numa etapa posterior.'); }
 function telaRecebimentos() { telaEmBreve('Meus recebimentos', 'A tela de recebimentos do técnico chega junto com o pagamento semanal.'); }
 
@@ -573,11 +976,16 @@ document.addEventListener('DOMContentLoaded', () => {
   $('sa-sair').addEventListener('click', () => { if (auth) auth.signOut(); mostrar('tela-login'); });
   $('nav').addEventListener('click', ev => {
     const a = ev.target.closest('a[data-aba]'); if (!a) return;
-    ev.preventDefault(); irParaAba(a.dataset.aba);
+    ev.preventDefault(); navegar(a.dataset.aba);
+  });
+  // links internos do conteúdo (lista de OS, migalhas) navegam sem recarregar
+  $('conteudo').addEventListener('click', ev => {
+    const a = ev.target.closest('[data-ir]'); if (!a) return;
+    ev.preventDefault(); navegar(a.dataset.ir);
   });
   // fora do sistema, o endereço também troca entre o login e o primeiro acesso (sem precisar recarregar)
   window.addEventListener('hashchange', () => {
-    if (EU) { irParaAba(abaDoEndereco()); return; }
+    if (EU) { desenharRota(); return; }
     if (criandoAdmin || !auth) return;
     mostrar(location.hash === '#primeiro-acesso' ? 'tela-primeiro' : 'tela-login');
   });
