@@ -13,13 +13,17 @@ const clone = v => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
 const partes = p => String(p || '').split('/').filter(Boolean);
 
 class Snap {
-  constructor(v) { this.v = v === undefined ? null : v; }
+  constructor(v, pai) { this.v = v === undefined ? null : v; this.pai = pai || null; }
   val() { return this.v; }
   exists() { return this.v !== null; }
+  parent() { return this.pai || new Snap(null); }
   child(p) {
-    let n = this.v;
-    for (const k of partes(p)) { if (n === null || typeof n !== 'object' || n[k] === undefined) return new Snap(null); n = n[k]; }
-    return new Snap(n);
+    let n = this.v, atual = this;
+    for (const k of partes(p)) {
+      if (n === null || typeof n !== 'object' || n[k] === undefined) return new Snap(null, atual);
+      atual = new Snap(n[k], atual); n = n[k];
+    }
+    return atual === this ? this : atual;
   }
   hasChild(p) { return this.child(p).exists(); }
   hasChildren(lista) {
@@ -30,6 +34,16 @@ class Snap {
   isString() { return typeof this.v === 'string'; }
   isNumber() { return typeof this.v === 'number'; }
   isBoolean() { return typeof this.v === 'boolean'; }
+}
+
+function snapEm(raiz, ps) {
+  let s = new Snap(raiz === undefined ? null : raiz, null);
+  let n = raiz;
+  for (const k of ps) {
+    n = (n === null || typeof n !== 'object' || n[k] === undefined) ? null : n[k];
+    s = new Snap(n, s);
+  }
+  return s;
 }
 
 function valorEm(raiz, ps) {
@@ -74,8 +88,8 @@ function permitido(regras, banco, { op, path, auth = null, novo = null, agora = 
   const raizDepois = op === 'write' ? aplicar(banco || {}, ps, novo) : banco || {};
   const ctxDe = (prof) => ({
     auth, root: raizAntes, now: agora,
-    data: new Snap(valorEm(banco || {}, ps.slice(0, prof))),
-    newData: new Snap(valorEm(raizDepois, ps.slice(0, prof)))
+    data: snapEm(banco || {}, ps.slice(0, prof)),
+    newData: snapEm(raizDepois, ps.slice(0, prof))
   });
   // 1) .read / .write: vale se algum nível, da raiz até o caminho, libera (as regras se somam).
   let no = regras.rules, vars = {}, liberou = false;
@@ -97,7 +111,7 @@ function validar(regras, raizAntes, raizDepois, ps, auth, agora) {
   function visita(no, vars, caminho) {
     const valor = valorEm(raizDepois, caminho);
     if (valor === null) return true;
-    const ctx = { auth, root: raizAntes, now: agora, data: new Snap(valorEm(raizAntes.val(), caminho)), newData: new Snap(valor) };
+    const ctx = { auth, root: raizAntes, now: agora, data: snapEm(raizAntes.val(), caminho), newData: snapEm(raizDepois, caminho) };
     if (no && '.validate' in no && !avaliar(no['.validate'], ctx, vars)) return false;
     if (valor !== null && typeof valor === 'object') {
       for (const k of Object.keys(valor)) {
@@ -112,7 +126,7 @@ function validar(regras, raizAntes, raizDepois, ps, auth, agora) {
   for (let i = 0; i < ps.length; i++) {
     const caminho = ps.slice(0, i);
     const valor = valorEm(raizDepois, caminho);
-    const ctx = { auth, root: raizAntes, now: agora, data: new Snap(valorEm(raizAntes.val(), caminho)), newData: new Snap(valor) };
+    const ctx = { auth, root: raizAntes, now: agora, data: snapEm(raizAntes.val(), caminho), newData: snapEm(raizDepois, caminho) };
     if (no && '.validate' in no && !avaliar(no['.validate'], ctx, vars)) return false;
     const f = filhoDaRegra(no, ps[i]);
     if (!f) return true;

@@ -60,6 +60,20 @@ async function preencherOS(page, mudancas) {
   for (const t of (v.tag ? [].concat(v.tag) : [])) await page.check('input[name=os-tag][value=' + t + ']');
   return v;
 }
+function comOS(srv, extra) {
+  const id = ANO + '-0030';
+  srv.raiz.os = srv.raiz.os || {}; srv.raiz.os.bac = srv.raiz.os.bac || {};
+  srv.raiz.os.bac[id] = Object.assign({
+    numero: 'BAC-' + id, seq: 30, ano: ANO, loja: 'bac', status: 'aberta', criadaEm: 1765000000000,
+    criadaPor: { uid: 'ven', nome: 'Gabrielly' }, cliente: { nome: 'Dona Marta', telefone: '(22) 98888-7766' },
+    aparelho: { modelo: 'Moto G54', defeito: 'Não carrega', estado: 'Liga normalmente.' },
+    tags: { t1: true }, orcamentoCent: 15000, prazo: '2030-01-10',
+    orcamentos: { o0: { valorCent: 15000, motivo: 'Orçamento da abertura', prazo: '2030-01-10', em: 1765000000000, por: { uid: 'ven', nome: 'Gabrielly' } } }
+  }, extra || {});
+  srv.raiz.os_sensivel = { bac: { [id]: { doc: '111.444.777-35' } } };
+  return id;
+}
+const UOS = id => URL + '#os/bac/' + id;
 const textos = (page, sel) => page.$$eval(sel, els => els.map(e => e.textContent.trim()));
 const visivel = (page, sel) => page.$eval(sel, e => !e.hidden && e.offsetParent !== null).catch(() => false);
 const errosReais = c => c.erros.filter(e => !/Failed to load resource|ERR_FAILED|fonts\./.test(e));
@@ -547,6 +561,164 @@ const abrir = (browser, srv, opts = {}) => abrirCliente(browser, srv, 'c', opts.
     await c.page.click('[data-ir="os/abrir"]');
     await c.page.waitForFunction(() => document.querySelector('#conteudo').textContent.includes('Nenhuma tag'));
     confere(!(await c.page.$('#os-form')), 'B25: sem tags cadastradas não deveria montar o formulário');
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B26', 'o técnico assume a OS, repara, descreve o serviço e marca pronto', async srv => {
+    comTags(srv); const id = comOS(srv);
+    const c = await abrir(browser, srv, { uid: 'tec', url: UOS(id) });
+    await c.page.waitForSelector('[data-acao-os=em_analise]');
+    confere(!(await c.page.$('[data-acao-os=cancelada]')), 'B26: o técnico não deveria ver o botão de cancelar');
+    await c.page.click('[data-acao-os=em_analise]');
+    await c.page.click('#os-acao-ok');
+    await c.page.waitForFunction(() => document.querySelector('#conteudo').textContent.includes('Em análise'));
+    const os1 = srv.raiz.os.bac[id];
+    confere(os1.status === 'em_analise', 'B26: status: ' + os1.status);
+    confere(os1.tecnico && os1.tecnico.uid === 'tec' && os1.tecnico.nome === 'Emerson', 'B26: a OS deveria ficar com o técnico: ' + JSON.stringify(os1.tecnico));
+    confere(Object.keys(os1.historico || {}).length === 1, 'B26: deveria ter uma linha de histórico');
+    await c.page.click('[data-acao-os=em_reparo]');
+    await c.page.click('#os-acao-ok');
+    await c.page.waitForFunction(() => document.querySelector('#conteudo').textContent.includes('Em reparo'));
+    await c.page.click('[data-acao-os=pronto]');
+    await c.page.waitForSelector('#os-serv');
+    await c.page.click('#os-acao-ok');
+    await c.page.waitForFunction(() => document.getElementById('os-acao-erro').textContent.includes('Descreva'));
+    confere(srv.raiz.os.bac[id].status === 'em_reparo', 'B26: sem a descrição, o status não pode mudar');
+    await c.page.fill('#os-serv', 'Troca do dock de carga e teste de carregamento.');
+    await c.page.click('#os-acao-ok');
+    await c.page.waitForFunction(() => document.querySelector('#conteudo').textContent.includes('Pronto'));
+    const os2 = srv.raiz.os.bac[id];
+    confere(os2.status === 'pronto', 'B26: status final: ' + os2.status);
+    confere(os2.servicoFeito && os2.servicoFeito.texto.indexOf('dock de carga') > 0, 'B26: serviço descrito: ' + JSON.stringify(os2.servicoFeito));
+    confere(os2.servicoFeito.por.uid === 'tec' && typeof os2.servicoFeito.em === 'number', 'B26: assinatura do serviço: ' + JSON.stringify(os2.servicoFeito.por));
+    confere(Object.keys(os2.historico).length === 3, 'B26: três passos no histórico, veio ' + Object.keys(os2.historico).length);
+    confere(errosReais(c).length === 0, 'B26: erros no console: ' + errosReais(c).join(' | '));
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B27', 'o vendedor acompanha, mas não anda com o reparo nem cancela', async srv => {
+    comTags(srv); const id = comOS(srv, { status: 'em_reparo', tecnico: { uid: 'tec', nome: 'Emerson' } });
+    const c = await abrir(browser, srv, { uid: 'ven', url: UOS(id) });
+    await c.page.waitForFunction(() => document.querySelector('#conteudo').textContent.includes('Andamento'));
+    confere(!(await c.page.$('[data-acao-os=pronto]')), 'B27: o vendedor não pode marcar pronto');
+    confere(!(await c.page.$('[data-acao-os=em_reparo]')), 'B27: o vendedor não pode pôr em reparo');
+    confere(!(await c.page.$('[data-acao-os=cancelada]')), 'B27: o vendedor não pode cancelar');
+    confere(!!(await c.page.$('[data-acao-os=sem_conserto]')), 'B27: o vendedor pode marcar sem conserto');
+    confere((await c.page.textContent('#conteudo')).includes('Emerson'), 'B27: deveria mostrar o técnico da OS');
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B28', 'sem conserto e cancelamento exigem motivo e guardam quem fez', async srv => {
+    comTags(srv); const id = comOS(srv, { status: 'em_reparo', tecnico: { uid: 'tec', nome: 'Emerson' } });
+    const c = await abrir(browser, srv, { uid: 'adm', url: UOS(id) });
+    await c.page.waitForSelector('[data-acao-os=cancelada]');
+    await c.page.click('[data-acao-os=cancelada]');
+    await c.page.waitForSelector('#os-motivo');
+    await c.page.click('#os-acao-ok');
+    await c.page.waitForFunction(() => document.getElementById('os-acao-erro').textContent.includes('motivo'));
+    confere(srv.raiz.os.bac[id].status === 'em_reparo', 'B28: sem motivo, nada muda');
+    await c.page.fill('#os-motivo', 'Cliente desistiu do conserto');
+    await c.page.click('#os-acao-ok');
+    await c.page.waitForFunction(() => document.querySelector('#conteudo').textContent.includes('Cancelada'));
+    const os = srv.raiz.os.bac[id];
+    confere(os.status === 'cancelada', 'B28: status: ' + os.status);
+    confere(os.saida && os.saida.tipo === 'cancelada' && os.saida.motivo.indexOf('desistiu') > 0, 'B28: saída: ' + JSON.stringify(os.saida));
+    confere(os.saida.por.uid === 'adm', 'B28: quem cancelou: ' + JSON.stringify(os.saida.por));
+    const txt = await c.page.textContent('#conteudo');
+    confere(txt.includes('não recebe mais mudanças'), 'B28: deveria avisar que a OS está encerrada');
+    confere(!(await c.page.$('[data-acao-os=em_reparo]')), 'B28: OS cancelada não oferece mais ações');
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B29', 'orçamentos sucessivos: vale o último e nenhum se apaga', async srv => {
+    comTags(srv); const id = comOS(srv, { status: 'em_reparo', tecnico: { uid: 'tec', nome: 'Emerson' } });
+    const c = await abrir(browser, srv, { uid: 'tec', url: UOS(id) });
+    await c.page.waitForSelector('[data-aba-os=orcamentos]');
+    await c.page.click('[data-aba-os=orcamentos]');
+    await c.page.waitForSelector('#os-orc-form');
+    await c.page.fill('#os-orc-valor', '380,00');
+    await c.page.click('#os-orc-form button[type=submit]');
+    await c.page.waitForFunction(() => document.getElementById('os-orc-erro').textContent.includes('motivo'));
+    await c.page.fill('#os-orc-motivo', 'Display original ficou mais caro');
+    await c.page.fill('#os-orc-prazo', '2030-02-20');
+    await c.page.click('#os-orc-form button[type=submit]');
+    await c.page.waitForFunction(() => document.querySelector('#conteudo').textContent.includes('R$ 380,00'));
+    const os = srv.raiz.os.bac[id];
+    confere(os.orcamentoCent === 38000, 'B29: o valor válido deveria ser o novo: ' + os.orcamentoCent);
+    confere(os.prazo === '2030-02-20', 'B29: o prazo deveria acompanhar: ' + os.prazo);
+    const orcs = Object.values(os.orcamentos || {}).sort((a, b) => a.em - b.em);
+    confere(orcs.length === 2, 'B29: deveria haver o da abertura e o novo: ' + orcs.length);
+    confere(orcs[1].valorCent === 38000 && orcs[1].motivo.indexOf('mais caro') > 0, 'B29: orçamento novo: ' + JSON.stringify(orcs[1]));
+    confere(orcs[0].valorCent === 15000, 'B29: o da abertura deveria continuar lá: ' + JSON.stringify(orcs[0]));
+    confere(orcs[1].por.uid === 'tec' && typeof orcs[1].em === 'number', 'B29: assinatura do orçamento');
+    confere(Object.keys(os.historico || {}).length === 1, 'B29: o orçamento deveria entrar no histórico');
+    const txt = await c.page.textContent('#conteudo');
+    confere(txt.includes('R$ 150,00') && txt.includes('R$ 380,00'), 'B29: a aba deveria mostrar o valor antigo e o novo');
+    await c.fechar();
+    // OS aberta antes desta versão: sem o orçamento inicial na lista, a tela diz isso em vez de sumir com ele
+    const srv2 = new Servidor(); banco(srv2); comTags(srv2);
+    const id2 = comOS(srv2, { status: 'em_reparo', tecnico: { uid: 'tec', nome: 'Emerson' } });
+    delete srv2.raiz.os.bac[id2].orcamentos;
+    srv2.raiz.os.bac[id2].orcamentos = { o9: { valorCent: 38000, motivo: 'revisto', em: 1765000500000, por: { uid: 'tec', nome: 'Emerson' } } };
+    const c2 = await abrirCliente(browser, srv2, 'c', htmlConfigurado, { semUsuario: true, uid: 'tec', url: URL + '#os/bac/' + id2 });
+    await c2.page.waitForSelector('[data-aba-os=orcamentos]');
+    await c2.page.click('[data-aba-os=orcamentos]');
+    await c2.page.waitForSelector('#conteudo table');
+    confere((await c2.page.textContent('#conteudo')).includes('não registrado'), 'B29: OS antiga deveria dizer que o valor da abertura não ficou registrado');
+    await c2.fechar();
+  });
+
+  await rodar(browser, 'B30', 'observações entram com nome e hora, e não se editam', async srv => {
+    comTags(srv); const id = comOS(srv);
+    const c = await abrir(browser, srv, { uid: 'ven', url: UOS(id) });
+    await c.page.waitForSelector('[data-aba-os=observacoes]');
+    await c.page.click('[data-aba-os=observacoes]');
+    await c.page.waitForSelector('#os-obs');
+    await c.page.fill('#os-obs', 'Cliente pediu aviso por WhatsApp quando ficar pronto.');
+    await c.page.click('#os-obs-form button[type=submit]');
+    await c.page.waitForFunction(() => document.querySelector('#conteudo').textContent.includes('WhatsApp'));
+    const obs = Object.values(srv.raiz.os.bac[id].observacoes || {});
+    confere(obs.length === 1 && obs[0].por.nome === 'Gabrielly' && typeof obs[0].em === 'number', 'B30: observação: ' + JSON.stringify(obs));
+    confere((await c.page.textContent('#conteudo')).includes('Gabrielly'), 'B30: deveria mostrar quem escreveu');
+    confere((await c.page.inputValue('#os-obs')) === '', 'B30: o campo deveria limpar depois de enviar');
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B31', 'o histórico mostra cada passo, do mais novo para o mais antigo', async srv => {
+    comTags(srv);
+    const id = comOS(srv, { status: 'em_reparo', tecnico: { uid: 'tec', nome: 'Emerson' },
+      historico: { h1: { texto: 'Status para Em análise', em: 1765000100000, por: { uid: 'tec', nome: 'Emerson' } },
+                   h2: { texto: 'Status para Em reparo', em: 1765000200000, por: { uid: 'tec', nome: 'Emerson' } } } });
+    const c = await abrir(browser, srv, { uid: 'adm', url: UOS(id) });
+    await c.page.waitForSelector('[data-aba-os=historico]');
+    await c.page.click('[data-aba-os=historico]');
+    await c.page.waitForSelector('#conteudo table');
+    const linhas = await textos(c.page, '#conteudo tbody tr td:nth-child(3)');
+    confere(JSON.stringify(linhas) === '["Status para Em reparo","Status para Em análise","OS aberta"]', 'B31: ordem do histórico: ' + JSON.stringify(linhas));
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B32', 'na lista o técnico filtra as OS dele e a situação', async srv => {
+    comTags(srv);
+    const mk = (n, st, tec) => ({ numero: 'BAC-' + ANO + '-00' + n, seq: +n, ano: ANO, loja: 'bac', status: st,
+      criadaEm: 1765000000000, criadaPor: { uid: 'ven', nome: 'Gabrielly' }, cliente: { nome: 'Cliente ' + n, telefone: '(22) 98888-7766' },
+      aparelho: { modelo: 'Moto G54', defeito: 'x', estado: 'y' }, tags: { t1: true }, orcamentoCent: 100, prazo: '2030-01-10',
+      tecnico: tec ? { uid: 'tec', nome: 'Emerson' } : undefined });
+    srv.raiz.os = { bac: { [ANO + '-0041']: mk('41', 'aberta', false), [ANO + '-0042']: mk('42', 'em_reparo', true), [ANO + '-0043']: mk('43', 'cancelada', true) } };
+    const c = await abrir(browser, srv, { uid: 'tec', url: URL + '#os' });
+    await c.page.waitForSelector('#os-lista table');
+    let n = await textos(c.page, '#os-lista tbody tr td:first-child');
+    confere(n.length === 2, 'B32: por padrão só as em andamento: ' + JSON.stringify(n));
+    await c.page.check('#os-minhas');
+    await c.page.waitForFunction(() => document.querySelectorAll('#os-lista tbody tr').length === 1);
+    n = await textos(c.page, '#os-lista tbody tr td:first-child');
+    confere(n[0].indexOf('0042') > 0, 'B32: só a do Emerson: ' + JSON.stringify(n));
+    await c.page.uncheck('#os-minhas');
+    await c.page.selectOption('#os-situacao', 'todas');
+    await c.page.waitForFunction(() => document.querySelectorAll('#os-lista tbody tr').length === 3);
+    await c.page.selectOption('#os-situacao', 'cancelada');
+    await c.page.waitForFunction(() => document.querySelectorAll('#os-lista tbody tr').length === 1);
+    confere((await c.page.textContent('#os-lista')).includes('Cancelada'), 'B32: deveria sobrar a cancelada');
     await c.fechar();
   });
 

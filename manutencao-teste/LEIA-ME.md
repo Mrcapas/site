@@ -1,9 +1,10 @@
-# Manutenção Mr. Capas — ambiente de teste (Etapas 1 e 2)
+# Manutenção Mr. Capas — ambiente de teste (Etapas 1 a 3)
 
 Esta pasta é o **sistema novo de Manutenção**, separado do financeiro. O que já funciona:
 login por usuário e senha, três perfis (Admin, Vendedor, Técnico), cadastro das **tags de serviço**,
-criação de acessos pelo admin e a **abertura da OS** com numeração por loja. O andamento da OS
-(orçamento aprovado, reparo, entrega, fechamento), a impressão e os anexos vêm nas próximas etapas.
+criação de acessos pelo admin, a **abertura da OS** com numeração por loja e o **andamento**: o técnico assume,
+põe em reparo e descreve o serviço; orçamentos sucessivos, observações e histórico. A entrega em dois passos,
+a impressão, as peças, os pagamentos do cliente e os anexos vêm nas próximas etapas.
 
 Nada daqui vai para `/manutencao/` (produção) sem o dono pedir. Enquanto isso, tudo roda só em
 `/manutencao-teste/`, com um banco Firebase **de teste, novo e vazio**. Não use dados reais de clientes nele.
@@ -12,10 +13,10 @@ Nada daqui vai para `/manutencao/` (produção) sem o dono pedir. Enquanto isso,
 
 - `index.html` — a página inteira (um arquivo só).
 - `regras.json` — regras de segurança do Realtime Database. Negam tudo, menos o que já existe:
-  `usuarios`, `tags`, `os`, `os_sensivel` e `contadores`. **Sempre que este arquivo mudar, cole o conteúdo
+  `usuarios`, `tags`, `os` (com orçamentos, observações e histórico), `os_sensivel` e `contadores`. **Sempre que este arquivo mudar, cole o conteúdo
   novo em Realtime Database → Regras → Publicar**, senão o sistema passa a receber "permission denied".
-- `../testes/regras-manutencao.test.js` — 122 verificações das regras (`node testes/regras-manutencao.test.js`).
-- `../testes/manutencao-base.test.js` — 137 verificações da página no navegador, com Firebase simulado
+- `../testes/regras-manutencao.test.js` — 282 verificações das regras (`node testes/regras-manutencao.test.js`).
+- `../testes/manutencao-base.test.js` — 174 verificações da página no navegador, com Firebase simulado
   (`node testes/manutencao-base.test.js`).
 
 ## O que só você pode fazer (console do Firebase)
@@ -66,7 +67,12 @@ Eu não digito senhas nem mexo na sua conta. Estes passos são seus, uma vez só
 7. Em *Ordens de serviço* → *Abrir OS*, abrir uma OS de teste. O número sai como `BAC-2026-0001`
    (ou a sigla da loja escolhida) e a OS aparece na lista.
 8. Entrar como técnico e abrir a mesma OS: o CPF e o e-mail do cliente **não** aparecem.
-9. Um usuário com `ativo` = `false`, ou que existe no Authentication mas não em `usuarios/`, vê "Sem acesso".
+9. Ainda como técnico: *Assumir e pôr em análise*, depois *Pôr em reparo*, depois *Marcar serviço concluído*
+   (exige a descrição do serviço). A OS fica como Pronto e cada passo entra no histórico.
+10. Na aba *Orçamentos*, lançar um valor novo com motivo: vale o último, e o anterior continua na lista.
+11. Na aba *Observações*, escrever algo: fica com nome e hora e não se edita.
+12. Como vendedor, confirmar que não aparecem os botões de reparo nem o de cancelar.
+13. Um usuário com `ativo` = `false`, ou que existe no Authentication mas não em `usuarios/`, vê "Sem acesso".
 
 ## Limites desta etapa (de propósito)
 
@@ -75,8 +81,15 @@ Eu não digito senhas nem mexo na sua conta. Estes passos são seus, uma vez só
 - Tag desativada some para a loja, mas continua valendo nas OS que já a usam; não existe apagar tag.
 - CPF, RG e e-mail do cliente ficam em `os_sensivel`, separados da OS. As regras do banco impedem o técnico
   de ler esse nó, e a tela do técnico nem chega a pedir.
-- A OS, depois de aberta, ainda não pode ser alterada: o andamento (análise, reparo, entrega, fechamento),
-  a impressão e os anexos chegam nas próximas etapas. As regras recusam qualquer alteração por enquanto.
+- Cliente, aparelho e número não mudam depois da abertura: as regras recusam. O que muda é o andamento
+  (status, técnico, serviço realizado, orçamentos, observações, histórico).
+- Quem anda com o reparo é o técnico da OS (ou o admin). O vendedor acompanha, lança orçamento, escreve
+  observação e pode marcar sem conserto. Cancelar é só do admin, sempre com motivo.
+- A OS fica com o técnico que a assume primeiro. Só o admin troca o técnico depois.
+- Sem conserto e cancelada encerram a OS: nada mais muda nela. A reabertura pelo admin chega com o fechamento.
+- Observações e histórico só entram, nunca mudam nem somem.
+- OS abertas antes desta atualização não têm o orçamento da abertura na lista; a tela mostra isso
+  como "não registrado" em vez de sumir com o valor.
 - O número da OS vem de um contador por loja e ano (`contadores/<loja>/<ano>`), que anda de um em um.
   Se a gravação da OS falhar depois de reservar o número, aquele número fica sem uso; buraco na sequência
   é normal e preferível a número repetido.

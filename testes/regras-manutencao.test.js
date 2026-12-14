@@ -177,6 +177,115 @@ gr('técnico não mexe no contador', false, 16, U('tec'), 'contadores/bac/2026')
 gr('vendedor não mexe no contador de outra loja', false, 1, U('ven'), 'contadores/ara/2026');
 lerOk('vendedor lê o contador da loja dele', 'contadores/bac', U('ven'));
 
+// ---- ANDAMENTO DA OS (etapa 3)
+// banco com uma OS aberta sem técnico (0020) e uma em reparo com o Emerson (0021)
+const osBase = (extra) => Object.assign({
+  numero: 'BAC-2026-0020', seq: 20, ano: 2026, loja: 'bac', status: 'aberta',
+  criadaEm: AGORA - 86400000, criadaPor: { uid: 'ven', nome: 'Gabrielly' },
+  cliente: { nome: 'Dona Marta', telefone: '(22) 98888-7766' },
+  aparelho: { modelo: 'Moto G54', defeito: 'Não carrega', estado: 'Liga.' },
+  tags: { t1: true }, orcamentoCent: 15000, prazo: '2026-12-30'
+}, extra || {});
+const bancoFluxo = Object.assign({}, banco, { os: { bac: {
+  '2026-0020': osBase(),
+  '2026-0021': osBase({ numero: 'BAC-2026-0021', seq: 21, status: 'em_reparo', tecnico: { uid: 'tec', nome: 'Emerson' } }),
+  '2026-0022': osBase({ numero: 'BAC-2026-0022', seq: 22, status: 'cancelada', saida: { tipo: 'cancelada', motivo: 'aberta por engano', em: AGORA - 1000, por: { uid: 'adm', nome: 'Admin' } } })
+} } });
+const f = (nome, esperado, caminho, valor, auth) => {
+  const r = permitido(regras, bancoFluxo, { op: 'write', path: caminho, novo: valor, auth: auth, agora: AGORA });
+  if (r === esperado) ok++; else falhas.push(`${nome}: esperado ${esperado}, veio ${r}`);
+};
+const fLer = (nome, esperado, caminho, auth) => {
+  const r = permitido(regras, bancoFluxo, { op: 'read', path: caminho, auth: auth });
+  if (r === esperado) ok++; else falhas.push(`${nome}: esperado ${esperado}, veio ${r}`);
+};
+const P20 = 'os/bac/2026-0020', P21 = 'os/bac/2026-0021', P22 = 'os/bac/2026-0022';
+const porTec = { uid: 'tec', nome: 'Emerson' }, porVen = { uid: 'ven', nome: 'Gabrielly' }, porAdm = { uid: 'adm', nome: 'Admin' };
+
+// técnico assume a OS
+f('técnico assume uma OS sem dono', true, P20 + '/tecnico', porTec, U('tec'));
+f('técnico não rouba a OS de outro técnico', false, P21 + '/tecnico', { uid: 'tec2', nome: 'Outro' }, U('tec'));
+f('vendedor não atribui técnico', false, P20 + '/tecnico', porTec, U('ven'));
+f('admin atribui o técnico', true, P20 + '/tecnico', porTec, U('adm'));
+f('não dá para atribuir quem não é técnico', false, P20 + '/tecnico', porVen, U('adm'));
+f('não dá para assumir OS cancelada', false, P22 + '/tecnico', porTec, U('tec'));
+
+// status
+f('técnico põe em análise', true, P20 + '/status', 'em_analise', U('tec'));
+f('técnico põe em reparo', true, P20 + '/status', 'em_reparo', U('tec'));
+f('vendedor não põe em reparo', false, P20 + '/status', 'em_reparo', U('ven'));
+f('o técnico da OS marca pronto', true, P21 + '/status', 'pronto', U('tec'));
+f('vendedor não marca pronto', false, P21 + '/status', 'pronto', U('ven'));
+f('admin marca pronto', true, P21 + '/status', 'pronto', U('adm'));
+f('não pula de aberta para pronto', false, P20 + '/status', 'pronto', U('tec'));
+f('não volta de cancelada', false, P22 + '/status', 'em_reparo', U('adm'));
+f('status inventado', false, P21 + '/status', 'quase_pronto', U('tec'));
+f('vendedor marca sem conserto', true, P21 + '/status', 'sem_conserto', U('ven'));
+f('técnico marca sem conserto', true, P21 + '/status', 'sem_conserto', U('tec'));
+f('SÓ O ADMIN CANCELA', false, P21 + '/status', 'cancelada', U('ven'));
+f('técnico não cancela', false, P21 + '/status', 'cancelada', U('tec'));
+f('admin cancela', true, P21 + '/status', 'cancelada', U('adm'));
+f('anônimo não mexe no status', false, P21 + '/status', 'pronto', null);
+f('técnico de fora da loja não mexe', false, 'os/ara/2026-0020/status', 'em_reparo', U('tec'));
+
+// serviço realizado, escrito à mão pelo técnico
+const servico = { texto: 'Troca do display, teste de touch e carga.', em: AGORA, por: porTec };
+f('técnico descreve o serviço', true, P21 + '/servicoFeito', servico, U('tec'));
+f('vendedor não descreve o serviço', false, P21 + '/servicoFeito', servico, U('ven'));
+f('descrição com data falsa', false, P21 + '/servicoFeito', Object.assign({}, servico, { em: AGORA - 90000 }), U('tec'));
+f('descrição assinada por outro', false, P21 + '/servicoFeito', Object.assign({}, servico, { por: porVen }), U('tec'));
+f('descrição vazia', false, P21 + '/servicoFeito', Object.assign({}, servico, { texto: '' }), U('tec'));
+
+// saída com motivo
+const saidaSem = { tipo: 'sem_conserto', motivo: 'placa oxidada sem reparo', em: AGORA, por: porVen };
+f('sem conserto precisa do status junto', false, P21 + '/saida', saidaSem, U('ven'));
+(function () {
+  // com o status já em sem_conserto, a saída casa
+  const b2 = JSON.parse(JSON.stringify(bancoFluxo)); b2.os.bac['2026-0021'].status = 'sem_conserto';
+  const r = permitido(regras, b2, { op: 'write', path: P21 + '/saida', novo: saidaSem, auth: U('ven'), agora: AGORA });
+  if (r === true) ok++; else falhas.push('saída de sem conserto com o status certo: esperado true, veio ' + r);
+  const r2 = permitido(regras, b2, { op: 'write', path: P21 + '/saida', novo: Object.assign({}, saidaSem, { motivo: 'x' }), auth: U('ven'), agora: AGORA });
+  if (r2 === false) ok++; else falhas.push('motivo curto demais: esperado false, veio ' + r2);
+})();
+f('saída já registrada não se troca', false, P22 + '/saida', { tipo: 'cancelada', motivo: 'outro motivo qualquer', em: AGORA, por: porAdm }, U('adm'));
+
+// orçamentos sucessivos
+const orc = { valorCent: 38000, motivo: 'display original ficou mais caro', prazo: '2026-12-28', em: AGORA, por: porTec };
+f('técnico lança orçamento novo', true, P21 + '/orcamentos/o1', orc, U('tec'));
+f('vendedor lança orçamento novo', true, P21 + '/orcamentos/o1', Object.assign({}, orc, { por: porVen }), U('ven'));
+f('orçamento sem motivo', false, P21 + '/orcamentos/o1', { valorCent: 38000, em: AGORA, por: porTec }, U('tec'));
+f('orçamento em OS cancelada', false, P22 + '/orcamentos/o1', Object.assign({}, orc, { por: porAdm }), U('adm'));
+f('o valor válido acompanha o orçamento', true, P21 + '/orcamentoCent', 38000, U('tec'));
+f('o prazo válido acompanha o orçamento', true, P21 + '/prazo', '2026-12-28', U('tec'));
+f('não dá para mexer no valor de OS cancelada', false, P22 + '/orcamentoCent', 1, U('adm'));
+f('não dá para mexer no cliente depois de aberta', false, P21 + '/cliente/nome', 'Outro Nome', U('ven'));
+f('não dá para mexer no aparelho depois de aberta', false, P21 + '/aparelho/modelo', 'Outro', U('ven'));
+f('não dá para mexer no número', false, P21 + '/numero', 'BAC-2026-9999', U('adm'));
+f('não dá para apagar a OS', false, P21, null, U('adm'));
+
+// observações e histórico: só entram, nunca mudam
+const obs = { texto: 'Cliente avisada pelo WhatsApp.', em: AGORA, por: porVen };
+f('vendedor escreve observação', true, P21 + '/observacoes/b1', obs, U('ven'));
+f('técnico escreve observação', true, P21 + '/observacoes/b1', Object.assign({}, obs, { por: porTec }), U('tec'));
+f('observação em OS cancelada ainda vale', true, P22 + '/observacoes/b1', Object.assign({}, obs, { por: porAdm }), U('adm'));
+(function () {
+  const b2 = JSON.parse(JSON.stringify(bancoFluxo));
+  b2.os.bac['2026-0021'].observacoes = { b1: obs };
+  const r = permitido(regras, b2, { op: 'write', path: P21 + '/observacoes/b1', novo: Object.assign({}, obs, { texto: 'mudou' }), auth: U('ven'), agora: AGORA });
+  if (r === false) ok++; else falhas.push('OBSERVAÇÃO NÃO SE EDITA: esperado false, veio ' + r);
+  const r2 = permitido(regras, b2, { op: 'write', path: P21 + '/observacoes/b1', novo: null, auth: U('adm'), agora: AGORA });
+  if (r2 === false) ok++; else falhas.push('observação não se apaga: esperado false, veio ' + r2);
+  b2.os.bac['2026-0021'].historico = { h1: { texto: 'OS aberta', em: AGORA, por: porVen } };
+  const r3 = permitido(regras, b2, { op: 'write', path: P21 + '/historico/h1', novo: { texto: 'outra coisa', em: AGORA, por: porVen }, auth: U('adm'), agora: AGORA });
+  if (r3 === false) ok++; else falhas.push('HISTÓRICO NÃO SE REESCREVE: esperado false, veio ' + r3);
+})();
+f('histórico novo entra', true, P21 + '/historico/h9', { texto: 'Status de em reparo para pronto', em: AGORA, por: porTec }, U('tec'));
+f('histórico assinado por outro', false, P21 + '/historico/h9', { texto: 'Status mudou', em: AGORA, por: porAdm }, U('tec'));
+
+// o técnico continua sem ver o CPF
+fLer('técnico lê a OS para trabalhar', true, P21, U('tec'));
+fLer('técnico segue sem ler o CPF', false, 'os_sensivel/bac/2026-0021', U('tec'));
+
 // ---- tudo o que ainda não tem regra fica fechado, até para o admin
 for (const caminho of ['historico', 'acertos', 'pagamentos', '_qualquer']) {
   lerNao(`admin não lê ${caminho} (sem regra)`, caminho, U('adm'));
