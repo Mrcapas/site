@@ -12,7 +12,7 @@ Nada daqui vai para `/manutencao/` (produção) sem o dono pedir. Enquanto isso,
 - `index.html` — a página inteira (um arquivo só).
 - `regras.json` — regras de segurança do Realtime Database desta etapa. Tudo fica negado, exceto `usuarios` e `tags`.
 - `../testes/regras-manutencao.test.js` — 77 verificações das regras (`node testes/regras-manutencao.test.js`).
-- `../testes/manutencao-base.test.js` — 65 verificações da página no navegador, com Firebase simulado
+- `../testes/manutencao-base.test.js` — 92 verificações da página no navegador, com Firebase simulado
   (`node testes/manutencao-base.test.js`).
 
 ## O que só você pode fazer (console do Firebase)
@@ -36,10 +36,9 @@ Eu não digito senhas nem mexo na sua conta. Estes passos são seus, uma vez só
    Isso só funciona enquanto o sistema não tem nenhum usuário: depois do primeiro, as regras do banco recusam
    (e a página apaga o login que chegou a ser criado). Se preferir o caminho manual, dá para criar o usuário
    em *Authentication* e o cadastro em `usuarios/<UID>` direto no console.
-6. **Usuários de teste (opcional, mas ajuda a conferir os perfis).** Repita o passo 5 para um técnico
-   (`emerson@mrcapas.local`, `perfil` = `tecnico`) e um vendedor (`gabrielly@mrcapas.local`, `perfil` = `vendedor`).
-   Para esses dois, acrescente `lojas` com as lojas permitidas, por exemplo `lojas/bac` = `true`
-   (chaves das lojas: `bac` = Bacaxá, `ara` = Araruama Centro, `opn` = Open Mall).
+6. **Os outros acessos saem do próprio sistema.** Entrando como admin, a aba *Acessos* cria vendedor e técnico
+   (nome, usuário, senha inicial, perfil e lojas), e ativa ou desativa quem já existe. O console não é mais
+   necessário para isso. Cada pessoa troca a própria senha no botão *Minha senha*, no alto da tela.
 7. **Pegar a configuração da página.** *Configurações do projeto* (engrenagem) → *Seus apps* → ícone `</>` (Web)
    → registre o app (nome qualquer, sem Hosting) → copie os 4 valores de `firebaseConfig`:
    `apiKey`, `authDomain`, `databaseURL` e `projectId`. **Esses valores não são segredo**
@@ -58,12 +57,15 @@ Eu não digito senhas nem mexo na sua conta. Estes passos são seus, uma vez só
 1. Abrir `https://www.mrcapas.com.br/manutencao-teste/` (a faixa laranja "Ambiente de teste" tem que aparecer).
 2. Entrar com `admin` e a senha do passo 5 → devem aparecer 4 abas: Ordens de serviço, Pagamento do técnico, Tags de serviço, Acessos.
 3. Em *Tags de serviço* → *Carregar as tags padrão* → 6 com peça e 5 sem peça.
-4. Entrar como técnico → só 2 abas (Minhas OS, Meus recebimentos). Como vendedor → só Ordens de serviço.
-5. Um usuário com `ativo` = `false`, ou que existe no Authentication mas não em `usuarios/`, vê "Sem acesso".
+4. Em *Acessos* → *Novo acesso*, criar um vendedor (com loja marcada) e um técnico. O admin continua logado.
+5. Entrar com o acesso novo: o técnico vê 2 abas (Minhas OS, Meus recebimentos) e o vendedor só Ordens de serviço.
+6. Em *Minha senha*, trocar a senha com a atual conferida.
+7. Um usuário com `ativo` = `false`, ou que existe no Authentication mas não em `usuarios/`, vê "Sem acesso".
 
 ## Limites desta etapa (de propósito)
 
-- Os usuários ainda são criados no console. A criação por dentro do sistema (com troca de senha) chega depois.
+- Não dá para apagar um acesso pelo sistema, só desativar (o histórico da pessoa fica nas OS).
+- Se alguém esquecer a senha, não há como redefinir por aqui: crie um acesso novo e desative o antigo.
 - Tag desativada some para a loja, mas continua valendo nas OS que já a usam; não existe apagar tag.
 - Nenhum dado de cliente é gravado ainda. Quando a Etapa 2 chegar, CPF/RG/e-mail ficarão em um nó separado,
   que o técnico não consegue ler (as regras dessa parte serão escritas e testadas antes).

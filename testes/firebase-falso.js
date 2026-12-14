@@ -34,28 +34,69 @@
     return primeiro.then(function (v) { return tentar(v, 0); });
   };
   var db = { ref: function (p) { return new Ref(p || ''); }, setPersistenceEnabled: function () { throw new Error('n/a'); } };
-  // Autenticação simulada: o usuário logado fica no sessionStorage (como a persistência SESSION do SDK real).
+  // Autenticação simulada. O app principal guarda o usuário no sessionStorage (como a persistência
+  // SESSION do SDK real); um app nomeado (o "criador") tem sessão própria, que não mexe na do principal.
   var authCbs = [];
   function getU() { try { return JSON.parse(sessionStorage.getItem('__fbUser') || 'null'); } catch (e) { return null; } }
   function setU(u) { try { if (u) sessionStorage.setItem('__fbUser', JSON.stringify(u)); else sessionStorage.removeItem('__fbUser'); } catch (e) {} }
-  var auth = {
-    get currentUser() { var u = getU(); if (!u) return null; u.delete = function () { window.__fbApagou = (window.__fbApagou || 0) + 1; return window.__fb_apagarconta(u.email).then(function () { setU(null); authCbs.forEach(function (cb) { cb(null); }); }); }; return u; },
-    createUserWithEmailAndPassword: function (email, pw) {
-      return window.__fb_criarconta(email, pw).then(function (uid) {
-        if (!uid) { var e = new Error('em uso'); e.code = 'auth/email-already-in-use'; throw e; }
-        var u = { uid: uid, email: email }; setU(u); authCbs.forEach(function (cb) { cb(u); }); return { user: u };
-      });
-    },
-    onAuthStateChanged: function (cb) { authCbs.push(cb); setTimeout(function () { cb(getU()); }, 5); return function () { }; },
-    signInWithEmailAndPassword: function (email, pw) {
-      return window.__fb_login(email, pw).then(function (uid) {
-        if (!uid) { var e = new Error('credencial'); e.code = 'auth/invalid-credential'; throw e; }
-        var u = { uid: uid, email: email }; setU(u); authCbs.forEach(function (cb) { cb(u); }); return { user: u };
-      });
-    },
-    signOut: function () { window.__fbSaiu = (window.__fbSaiu || 0) + 1; setU(null); authCbs.forEach(function (cb) { cb(null); }); return Promise.resolve(); },
-    setPersistence: function () { return Promise.resolve(); }
+
+  function criarAuth(principal) {
+    var proprio = null; // sessão do app nomeado
+    var ler = function () { return principal ? getU() : proprio; };
+    var gravar = function (u) { if (principal) { setU(u); authCbs.forEach(function (cb) { cb(u); }); } else proprio = u; };
+    function comMetodos(u) {
+      if (!u) return null;
+      u.delete = function () {
+        window.__fbApagou = (window.__fbApagou || 0) + 1;
+        return window.__fb_apagarconta(u.email).then(function () { gravar(null); });
+      };
+      u.updatePassword = function (nova) {
+        if (String(nova).length < 6) { var e = new Error('fraca'); e.code = 'auth/weak-password'; return Promise.reject(e); }
+        return window.__fb_trocarsenha(u.email, nova);
+      };
+      u.reauthenticateWithCredential = function (cred) {
+        return window.__fb_login(cred.email, cred.password).then(function (uid) {
+          if (!uid) { var e = new Error('credencial'); e.code = 'auth/invalid-credential'; throw e; }
+          return { user: u };
+        });
+      };
+      return u;
+    }
+    return {
+      get currentUser() { return comMetodos(ler()); },
+      createUserWithEmailAndPassword: function (email, pw) {
+        return window.__fb_criarconta(email, pw).then(function (uid) {
+          if (!uid) { var e = new Error('em uso'); e.code = 'auth/email-already-in-use'; throw e; }
+          var u = { uid: uid, email: email }; gravar(u); return { user: comMetodos(u) };
+        });
+      },
+      onAuthStateChanged: function (cb) { authCbs.push(cb); setTimeout(function () { cb(getU()); }, 5); return function () { }; },
+      signInWithEmailAndPassword: function (email, pw) {
+        return window.__fb_login(email, pw).then(function (uid) {
+          if (!uid) { var e = new Error('credencial'); e.code = 'auth/invalid-credential'; throw e; }
+          var u = { uid: uid, email: email }; gravar(u); return { user: u };
+        });
+      },
+      signOut: function () {
+        if (principal) window.__fbSaiu = (window.__fbSaiu || 0) + 1; else window.__fbSaiuCriador = (window.__fbSaiuCriador || 0) + 1;
+        gravar(null); return Promise.resolve();
+      },
+      setPersistence: function () { return Promise.resolve(); }
+    };
+  }
+
+  var auth = criarAuth(true);
+  var apps = {};
+  function appNomeado(nome) {
+    if (!apps[nome]) apps[nome] = { name: nome, auth: (function () { var a = criarAuth(false); return function () { return a; }; })(), database: function () { return db; } };
+    return apps[nome];
+  }
+  window.firebase = {
+    initializeApp: function (cfg, nome) { if (nome) return appNomeado(nome); window.__fbCfg = cfg; return { name: '[DEFAULT]', auth: function () { return auth; }, database: function () { return db; } }; },
+    app: function (nome) { if (nome && !apps[nome]) { var e = new Error('No Firebase App "' + nome + '"'); e.code = 'app/no-app'; throw e; } return nome ? apps[nome] : { auth: function () { return auth; } }; },
+    database: function () { return db; },
+    auth: function () { return auth; }
   };
-  window.firebase = { initializeApp: function (cfg) { window.__fbCfg = cfg; }, database: function () { return db; }, auth: function () { return auth; } };
+  window.firebase.auth.EmailAuthProvider = { credential: function (email, password) { return { email: email, password: password }; } };
   window.firebase.auth.Auth = { Persistence: { SESSION: 'session', LOCAL: 'local', NONE: 'none' } };
 })();

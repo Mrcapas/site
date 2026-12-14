@@ -53,6 +53,9 @@ nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
   .quem{order:2;font-size:13px;gap:8px}
   .topo nav{order:3;flex:0 0 100%;display:flex;overflow-x:auto;margin:0 -16px;padding:0 8px;-webkit-overflow-scrolling:touch}
   .nav-item{white-space:nowrap;padding:12px 12px 10px}
+  /* tabelas rolam na horizontal em vez de espremer as colunas */
+  #ac-lista,#tg-lista{overflow-x:auto}
+  #ac-lista .t td,#ac-lista .t th{white-space:nowrap}
 }
 main{max-width:1100px;margin:0 auto;padding:28px 32px 48px}
 h1{margin:0 0 6px;font-size:26px;line-height:1.2}
@@ -67,6 +70,9 @@ h1{margin:0 0 6px;font-size:26px;line-height:1.2}
 .opcoes label{display:flex;align-items:center;gap:6px}
 .opcoes input{width:18px;height:18px;accent-color:#F26A1B}
 .nota{font-size:13.5px;color:#5E5E5A;line-height:1.5;margin-top:12px}
+.overlay{position:fixed;inset:0;background:rgba(21,21,21,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.overlay[hidden]{display:none}
+.overlay .caixa{margin:0;max-height:90vh;overflow:auto}
 .aviso{background:#FFF3C4;border:1px solid #E0C24A;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#151515;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;max-width:90vw}
 </style>
@@ -127,10 +133,27 @@ h1{margin:0 0 6px;font-size:26px;line-height:1.2}
   <header class="topo">
     <div class="marca"><i>MC</i><b>Manutenção</b></div>
     <nav id="nav" aria-label="Seções"></nav>
-    <div class="quem"><span id="quem-nome"></span><button type="button" id="btn-sair">Sair</button></div>
+    <div class="quem"><span id="quem-nome"></span><button type="button" id="btn-senha">Minha senha</button><button type="button" id="btn-sair">Sair</button></div>
   </header>
   <main id="conteudo" tabindex="-1"></main>
 </div>
+<div class="overlay" id="overlay" hidden>
+  <form class="caixa card" id="form-senha" autocomplete="off">
+    <h2 style="margin-top:0">Minha senha</h2>
+    <label class="lb" for="ms-atual">Senha atual</label>
+    <input class="fi" id="ms-atual" type="password" autocomplete="current-password" style="margin-bottom:14px">
+    <label class="lb" for="ms-nova">Senha nova (mínimo 8 caracteres)</label>
+    <input class="fi" id="ms-nova" type="password" autocomplete="new-password" style="margin-bottom:14px">
+    <label class="lb" for="ms-nova2">Repita a senha nova</label>
+    <input class="fi" id="ms-nova2" type="password" autocomplete="new-password" style="margin-bottom:14px">
+    <div class="linha" style="justify-content:flex-end">
+      <button class="btn btn-linha" type="button" id="ms-cancelar">Cancelar</button>
+      <button class="btn" type="submit" id="ms-salvar">Alterar senha</button>
+    </div>
+    <p class="erro" id="ms-erro" role="alert"></p>
+  </form>
+</div>
+
 <div id="toast" role="status" hidden></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -177,6 +200,7 @@ function novoId(prefixo) { return prefixo + Date.now().toString(36) + Math.rando
 let db = null, auth = null;
 let criandoAdmin = false; // true enquanto o primeiro acesso cria login + cadastro (evita piscar "Sem acesso")
 let EU = null;          // { uid, nome, usuario, perfil, lojas, ativo }
+let _usuarios = {};  // cache da lista de acessos, alimentado pelo ouvinte da aba
 let ouvinteAtual = null; // função que desliga o ouvinte da aba aberta
 
 // ── ENTRADA ─────────────────────────────────────────────────────────────────
@@ -273,7 +297,7 @@ function criarPrimeiroAdmin(ev) {
     .then(() => { btn.disabled = false; });
 }
 
-function sair() { desligarOuvinte(); auth.signOut(); }
+function sair() { fecharMinhaSenha(); desligarOuvinte(); auth.signOut(); }
 
 // ── CASCA DO SISTEMA ────────────────────────────────────────────────────────
 function abasDoPerfil() { return ABAS[EU.perfil] || []; }
@@ -319,18 +343,131 @@ function telaPagamento() { telaEmBreve('Pagamento do técnico', 'O pagamento sem
 function telaRecebimentos() { telaEmBreve('Meus recebimentos', 'A tela de recebimentos do técnico chega junto com o pagamento semanal.'); }
 
 function telaAcessos() {
-  $('conteudo').innerHTML = '<h1>Acessos</h1><div class="sub">Quem pode entrar no sistema</div><div class="card" id="ac-lista">Carregando…</div>' +
-    '<div class="card"><div class="aviso">Por enquanto os usuários são criados no console do Firebase (veja o LEIA-ME.md). A criação por aqui chega depois.</div></div>';
-  db.ref('usuarios').once('value').then(snap => {
-    const us = snap.val() || {};
-    const linhas = Object.keys(us).map(uid => Object.assign({ uid }, us[uid])).sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
-    $('ac-lista').innerHTML = linhas.length
-      ? '<table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">Usuário</th><th scope="col">Perfil</th><th scope="col">Lojas</th><th scope="col">Situação</th></tr></thead><tbody>' +
-        linhas.map(u => '<tr><td>' + esc(u.nome) + '</td><td>' + esc(u.usuario) + '</td><td>' + esc(PERFIS[u.perfil] || u.perfil) + '</td><td>' +
-          (u.perfil === 'admin' ? 'Todas' : Object.keys(u.lojas || {}).map(l => esc(LOJAS[l] || l)).join(', ') || '—') + '</td><td>' +
-          '<span class="chip ' + (u.ativo === true ? 'ok' : 'off') + '">' + (u.ativo === true ? 'Ativo' : 'Desativado') + '</span></td></tr>').join('') + '</tbody></table>'
-      : 'Nenhum usuário cadastrado.';
-  }).catch(e => { $('ac-lista').textContent = 'Não foi possível ler os usuários: ' + ((e && e.message) || 'erro'); });
+  $('conteudo').innerHTML =
+    '<h1>Acessos</h1><div class="sub">Quem pode entrar no sistema. O admin cria os acessos e define a senha inicial; cada um troca a sua depois em “Minha senha”.</div>' +
+    '<div class="card"><h2>Novo acesso</h2><form class="linha" id="ac-form" autocomplete="off">' +
+    '<div class="campo"><label class="lb" for="ac-nome">Nome</label><input class="fi" id="ac-nome" maxlength="60"></div>' +
+    '<div class="campo"><label class="lb" for="ac-user">Usuário</label><input class="fi" id="ac-user" maxlength="30" autocapitalize="none" spellcheck="false"></div>' +
+    '<div class="campo"><label class="lb" for="ac-pass">Senha inicial</label><input class="fi" id="ac-pass" type="password" autocomplete="new-password"></div>' +
+    '<div class="campo"><label class="lb" for="ac-perfil">Perfil</label><select class="fi" id="ac-perfil">' +
+    '<option value="vendedor">Vendedor</option><option value="tecnico">Técnico</option><option value="admin">Admin</option></select></div>' +
+    '<div class="campo" id="ac-lojas-campo"><span class="lb">Lojas</span><div class="opcoes" id="ac-lojas">' +
+    Object.keys(LOJAS).map(l => '<label><input type="checkbox" value="' + l + '"> ' + esc(LOJAS[l]) + '</label>').join('') + '</div></div>' +
+    '<button class="btn" type="submit" id="ac-criar">Criar acesso</button></form>' +
+    '<p class="erro" id="ac-erro" role="alert"></p>' +
+    '<p class="nota">O admin enxerga as três lojas. Guarde a senha inicial para entregar à pessoa.</p></div>' +
+    '<div class="card"><h2>Pessoas com acesso</h2><div id="ac-lista">Carregando…</div></div>';
+  $('ac-form').addEventListener('submit', criarAcesso);
+  $('ac-perfil').addEventListener('change', () => { $('ac-lojas-campo').hidden = $('ac-perfil').value === 'admin'; });
+  const ref = db.ref('usuarios');
+  const cb = ref.on('value', snap => { _usuarios = snap.val() || {}; desenharAcessos(); }, e => {
+    $('ac-lista').textContent = 'Não foi possível ler os usuários: ' + ((e && e.message) || 'erro');
+  });
+  ouvinteAtual = () => ref.off('value', cb);
+}
+
+function desenharAcessos() {
+  const el = $('ac-lista');
+  const linhas = Object.keys(_usuarios).map(uid => Object.assign({ uid: uid }, _usuarios[uid]))
+    .sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+  if (!linhas.length) { el.textContent = 'Nenhum usuário cadastrado.'; return; }
+  el.innerHTML = '<table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">Usuário</th><th scope="col">Perfil</th><th scope="col">Lojas</th><th scope="col">Situação</th><th scope="col"></th></tr></thead><tbody>' +
+    linhas.map(u => {
+      const eu = u.uid === EU.uid, ativo = u.ativo === true;
+      return '<tr data-uid="' + esc(u.uid) + '"><td>' + esc(u.nome) + (eu ? ' <span class="chip">você</span>' : '') + '</td><td>' + esc(u.usuario) + '</td>' +
+        '<td>' + esc(PERFIS[u.perfil] || u.perfil) + '</td>' +
+        '<td>' + (u.perfil === 'admin' ? 'Todas' : (Object.keys(u.lojas || {}).map(l => esc(LOJAS[l] || l)).join(', ') || '—')) + '</td>' +
+        '<td><span class="chip ' + (ativo ? 'ok' : 'off') + '">' + (ativo ? 'Ativo' : 'Desativado') + '</span></td>' +
+        '<td style="text-align:right">' + (eu ? '' : '<button class="btn btn-linha btn-peq" type="button" data-acao="' + (ativo ? 'desativar' : 'ativar') + '">' + (ativo ? 'Desativar' : 'Ativar') + '</button>') + '</td></tr>';
+    }).join('') + '</tbody></table>' +
+    '<p class="nota">Desativar tira o acesso na hora, e o histórico da pessoa continua nas OS. Não há como apagar um acesso.</p>';
+  el.querySelectorAll('button[data-acao]').forEach(b => b.addEventListener('click', () => {
+    const tr = b.closest('tr');
+    b.disabled = true;
+    db.ref('usuarios/' + tr.dataset.uid + '/ativo').set(b.dataset.acao === 'ativar')
+      .then(() => aviso(b.dataset.acao === 'ativar' ? 'Acesso liberado.' : 'Acesso desativado.'))
+      .catch(e => { b.disabled = false; aviso('Não deu para mudar: ' + ((e && e.message) || 'erro')); });
+  }));
+}
+
+// Cria o login numa segunda conexão com o Firebase, para o admin não ser desconectado,
+// e grava o cadastro pela conexão do admin (que é quem as regras do banco autorizam).
+function authDoCriador() {
+  let app;
+  try { app = firebase.app('criador'); } catch (e) { app = firebase.initializeApp(FIREBASE_CONFIG, 'criador'); }
+  const a = app.auth();
+  return Promise.resolve(a.setPersistence(firebase.auth.Auth.Persistence.NONE)).catch(() => {}).then(() => a);
+}
+
+function criarAcesso(ev) {
+  ev.preventDefault();
+  const nome = $('ac-nome').value.trim(), usuario = $('ac-user').value.trim().toLowerCase();
+  const senha = $('ac-pass').value, perfil = $('ac-perfil').value;
+  const lojas = {};
+  $('ac-lojas').querySelectorAll('input:checked').forEach(c => { lojas[c.value] = true; });
+  const erro = m => { $('ac-erro').textContent = m; };
+  if (!nome || nome.length > 60) return erro('Digite o nome (até 60 letras).');
+  if (!/^[a-z0-9._-]{3,30}$/.test(usuario)) return erro('Usuário: de 3 a 30 caracteres, só minúsculas, números, ponto, traço e sublinhado.');
+  if (Object.keys(_usuarios).some(uid => _usuarios[uid].usuario === usuario)) return erro('Já existe alguém com esse usuário.');
+  if (senha.length < 8) return erro('A senha inicial precisa ter pelo menos 8 caracteres.');
+  if (perfil !== 'admin' && !Object.keys(lojas).length) return erro('Marque pelo menos uma loja.');
+  erro('');
+  const btn = $('ac-criar'); btn.disabled = true;
+  const cadastro = { nome: nome, usuario: usuario, perfil: perfil, ativo: true };
+  if (perfil !== 'admin') cadastro.lojas = lojas;
+  let criador = null, novo = null;
+  authDoCriador()
+    .then(a => { criador = a; return a.createUserWithEmailAndPassword(emailDoUsuario(usuario), senha); })
+    .then(cred => { novo = cred.user; return db.ref('usuarios/' + cred.user.uid).set(cadastro); })
+    .then(() => {
+      $('ac-form').reset(); $('ac-lojas-campo').hidden = false;
+      aviso('Acesso de ' + nome + ' criado.');
+      return criador.signOut().catch(() => {});
+    })
+    .catch(e => {
+      const code = (e && e.code) || '';
+      let msg;
+      if (code === 'auth/email-already-in-use') msg = 'Esse usuário já existe na autenticação. Escolha outro nome de usuário.';
+      else if (code === 'auth/weak-password') msg = 'Senha fraca demais. Use pelo menos 8 caracteres.';
+      else if (code === 'auth/network-request-failed') msg = 'Sem conexão com a internet.';
+      else msg = 'Não deu para criar o acesso: ' + ((e && e.message) || 'erro');
+      // se o login foi criado mas o cadastro falhou, apaga o login para não deixar sobra
+      const limpar = novo && novo.delete ? Promise.resolve(novo.delete()).catch(() => {}) : Promise.resolve();
+      return limpar.then(() => criador ? criador.signOut().catch(() => {}) : null).then(() => erro(msg));
+    })
+    .then(() => { btn.disabled = false; });
+}
+
+// ── MINHA SENHA ─────────────────────────────────────────────────────────────
+function abrirMinhaSenha() {
+  $('ms-atual').value = ''; $('ms-nova').value = ''; $('ms-nova2').value = '';
+  $('ms-erro').textContent = '';
+  $('overlay').hidden = false;
+  $('ms-atual').focus();
+}
+function fecharMinhaSenha() { $('overlay').hidden = true; }
+
+function trocarMinhaSenha(ev) {
+  ev.preventDefault();
+  const atual = $('ms-atual').value, nova = $('ms-nova').value, nova2 = $('ms-nova2').value;
+  const erro = m => { $('ms-erro').textContent = m; };
+  if (!atual) return erro('Digite a senha atual.');
+  if (nova.length < 8) return erro('A senha nova precisa ter pelo menos 8 caracteres.');
+  if (nova !== nova2) return erro('As duas senhas novas não são iguais.');
+  erro('');
+  const btn = $('ms-salvar'); btn.disabled = true;
+  const u = auth.currentUser;
+  const cred = firebase.auth.EmailAuthProvider.credential(u.email, atual);
+  Promise.resolve(u.reauthenticateWithCredential(cred))
+    .then(() => u.updatePassword(nova))
+    .then(() => { fecharMinhaSenha(); aviso('Senha alterada.'); })
+    .catch(e => {
+      const code = (e && e.code) || '';
+      if (code === 'auth/weak-password') erro('Senha fraca demais. Use pelo menos 8 caracteres.');
+      else if (code === 'auth/network-request-failed') erro('Sem conexão com a internet.');
+      else erro('A senha atual está incorreta.');
+    })
+    .then(() => { btn.disabled = false; });
 }
 
 // ── TAGS DE SERVIÇO (admin) ─────────────────────────────────────────────────
@@ -428,6 +565,11 @@ document.addEventListener('DOMContentLoaded', () => {
   $('form-primeiro').addEventListener('submit', criarPrimeiroAdmin);
   $('p-voltar').addEventListener('click', voltarAoLogin);
   $('btn-sair').addEventListener('click', sair);
+  $('btn-senha').addEventListener('click', abrirMinhaSenha);
+  $('ms-cancelar').addEventListener('click', fecharMinhaSenha);
+  $('form-senha').addEventListener('submit', trocarMinhaSenha);
+  $('overlay').addEventListener('click', ev => { if (ev.target === $('overlay')) fecharMinhaSenha(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('overlay').hidden) fecharMinhaSenha(); });
   $('sa-sair').addEventListener('click', () => { if (auth) auth.signOut(); mostrar('tela-login'); });
   $('nav').addEventListener('click', ev => {
     const a = ev.target.closest('a[data-aba]'); if (!a) return;

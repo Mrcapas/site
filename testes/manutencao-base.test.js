@@ -270,6 +270,111 @@ const abrir = (browser, srv, opts = {}) => abrirCliente(browser, srv, 'c', opts.
     await c.fechar();
   });
 
+  await rodar(browser, 'B15', 'admin cria um vendedor pelo site, segue logado, e o novo entra', async srv => {
+    const c = await abrir(browser, srv, { uid: 'adm', url: URL + '#acessos' });
+    await c.page.waitForSelector('#ac-form');
+    await c.page.fill('#ac-nome', 'Brenda'); await c.page.fill('#ac-user', 'brenda'); await c.page.fill('#ac-pass', 'senha-inicial-1');
+    await c.page.selectOption('#ac-perfil', 'vendedor');
+    await c.page.check('#ac-lojas input[value=opn]');
+    await c.page.click('#ac-criar');
+    await c.page.waitForFunction(() => [...document.querySelectorAll('#ac-lista td')].some(td => td.textContent.includes('Brenda')));
+    const conta = srv.contas['brenda@mrcapas.local'];
+    confere(conta && conta.pw === 'senha-inicial-1', 'B15: o login deveria existir com a senha inicial');
+    const cad = conta && srv.raiz.usuarios[conta.uid];
+    confere(cad && cad.perfil === 'vendedor' && cad.ativo === true && cad.nome === 'Brenda', 'B15: cadastro: ' + JSON.stringify(cad));
+    confere(cad && JSON.stringify(cad.lojas) === '{"opn":true}', 'B15: lojas: ' + JSON.stringify(cad && cad.lojas));
+    confere(Object.keys(cad || {}).sort().join() === 'ativo,lojas,nome,perfil,usuario', 'B15: campos do cadastro: ' + Object.keys(cad || {}));
+    confere((await c.page.textContent('#quem-nome')) === 'Admin · Admin', 'B15: o admin deveria continuar logado');
+    confere(await visivel(c.page, '#app'), 'B15: o admin não pode ser desconectado ao criar acesso');
+    confere((await c.page.evaluate(() => window.__fbSaiu || 0)) === 0, 'B15: a sessão do admin não pode ter sido encerrada');
+    confere((await c.page.evaluate(() => window.__fbSaiuCriador || 0)) >= 1, 'B15: a segunda conexão deveria ter saído');
+    confere((await c.page.inputValue('#ac-user')) === '', 'B15: o formulário deveria limpar depois de criar');
+    await c.fechar();
+    const nova = await abrir(browser, srv, { semLogin: true });
+    await nova.page.waitForSelector('#tela-login:not([hidden])');
+    await nova.page.fill('#l-user', 'brenda'); await nova.page.fill('#l-pass', 'senha-inicial-1'); await nova.page.click('#l-entrar');
+    await nova.page.waitForSelector('#app:not([hidden])');
+    const abas = await textos(nova.page, '#nav a');
+    confere(JSON.stringify(abas) === '["Ordens de serviço"]', 'B15: a vendedora nova deveria ver só a aba dela: ' + JSON.stringify(abas));
+    await nova.fechar();
+  });
+
+  await rodar(browser, 'B16', 'criação de acesso recusa dados inválidos sem criar nada', async srv => {
+    const c = await abrir(browser, srv, { uid: 'adm', url: URL + '#acessos' });
+    await c.page.waitForSelector('#ac-form');
+    const antes = Object.keys(srv.contas).length;
+    const tenta = async (nome, user, senha, loja, trecho) => {
+      await c.page.fill('#ac-nome', nome); await c.page.fill('#ac-user', user); await c.page.fill('#ac-pass', senha);
+      const cx = c.page.locator('#ac-lojas input[value=bac]');
+      if (loja) await cx.check(); else await cx.uncheck();
+      await c.page.click('#ac-criar');
+      const msg = await c.page.textContent('#ac-erro');
+      confere(msg.includes(trecho), `B16: "${user}" deveria dizer "${trecho}": ${msg}`);
+    };
+    await tenta('', 'novo', 'senha-longa-1', true, 'nome');
+    await tenta('Novo', 'Novo Silva', 'senha-longa-1', true, 'Usuário');
+    await tenta('Novo', 'emerson', 'senha-longa-1', true, 'Já existe');
+    await tenta('Novo', 'novo', 'curta', true, '8 caracteres');
+    await tenta('Novo', 'novo', 'senha-longa-1', false, 'pelo menos uma loja');
+    confere(Object.keys(srv.contas).length === antes, 'B16: nenhum login novo pode ter sido criado');
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B17', 'admin ativa e desativa os outros, mas não a si mesmo', async srv => {
+    const c = await abrir(browser, srv, { uid: 'adm', url: URL + '#acessos' });
+    await c.page.waitForSelector('#ac-lista table');
+    const minha = c.page.locator('#ac-lista tr', { hasText: 'você' });
+    confere((await minha.locator('button').count()) === 0, 'B17: a própria linha não pode ter botão de desativar');
+    await c.page.locator('#ac-lista tr', { hasText: 'Emerson' }).locator('button[data-acao=desativar]').click();
+    await c.page.waitForFunction(() => [...document.querySelectorAll('#ac-lista tr')].some(tr => tr.textContent.includes('Emerson') && tr.textContent.includes('Desativado')));
+    confere(srv.raiz.usuarios.tec.ativo === false, 'B17: Emerson deveria estar desativado no banco');
+    await c.page.locator('#ac-lista tr', { hasText: 'Emerson' }).locator('button[data-acao=ativar]').click();
+    await c.page.waitForFunction(() => [...document.querySelectorAll('#ac-lista tr')].some(tr => tr.textContent.includes('Emerson') && tr.textContent.includes('Ativo')));
+    confere(srv.raiz.usuarios.tec.ativo === true, 'B17: Emerson deveria voltar a ativo');
+    confere(errosReais(c).length === 0, 'B17: erros no console: ' + errosReais(c).join(' | '));
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B18', 'cada um troca a própria senha, com a atual conferida', async srv => {
+    const c = await abrir(browser, srv, { uid: 'tec' });
+    await c.page.waitForSelector('#app:not([hidden])');
+    await c.page.click('#btn-senha');
+    await c.page.waitForSelector('#overlay:not([hidden])');
+    await c.page.fill('#ms-atual', 'errada'); await c.page.fill('#ms-nova', 'senha-nova-1'); await c.page.fill('#ms-nova2', 'senha-nova-1');
+    await c.page.click('#ms-salvar');
+    await c.page.waitForFunction(() => document.getElementById('ms-erro').textContent.length > 0);
+    confere((await c.page.textContent('#ms-erro')).includes('incorreta'), 'B18: deveria recusar a senha atual errada');
+    confere(srv.contas['emerson@mrcapas.local'].pw === 'senha-tec', 'B18: a senha não pode ter mudado');
+    await c.page.fill('#ms-atual', 'senha-tec'); await c.page.fill('#ms-nova', 'senha-nova-1'); await c.page.fill('#ms-nova2', 'outra-senha-1');
+    await c.page.click('#ms-salvar');
+    await c.page.waitForFunction(() => document.getElementById('ms-erro').textContent.includes('não são iguais'));
+    await c.page.fill('#ms-nova2', 'senha-nova-1');
+    await c.page.click('#ms-salvar');
+    await c.page.waitForFunction(() => document.getElementById('overlay').hidden);
+    confere(srv.contas['emerson@mrcapas.local'].pw === 'senha-nova-1', 'B18: a senha deveria ter mudado');
+    confere(await visivel(c.page, '#app'), 'B18: deveria continuar dentro do sistema');
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B19', 'se o banco recusar o cadastro, o login novo é apagado e o admin segue dentro', async srv => {
+    const c = await abrir(browser, srv, { uid: 'adm', url: URL + '#acessos' });
+    await c.page.waitForSelector('#ac-form');
+    await c.page.evaluate(() => {
+      const orig = db.ref.bind(db);
+      db.ref = p => String(p).startsWith('usuarios/') && p !== 'usuarios'
+        ? { set: () => Promise.reject(Object.assign(new Error('PERMISSION_DENIED'), { code: 'PERMISSION_DENIED' })) }
+        : orig(p);
+    });
+    await c.page.fill('#ac-nome', 'Teste'); await c.page.fill('#ac-user', 'teste.novo'); await c.page.fill('#ac-pass', 'senha-longa-1');
+    await c.page.check('#ac-lojas input[value=bac]');
+    await c.page.click('#ac-criar');
+    await c.page.waitForFunction(() => document.getElementById('ac-erro').textContent.length > 0);
+    confere(!srv.contas['teste.novo@mrcapas.local'], 'B19: o login criado deveria ter sido apagado');
+    confere(await visivel(c.page, '#app'), 'B19: o admin deveria continuar dentro');
+    confere((await c.page.textContent('#quem-nome')) === 'Admin · Admin', 'B19: o admin deveria continuar sendo o admin');
+    await c.fechar();
+  });
+
   await browser.close();
   console.log(`\n${ok} verificações passaram, ${falhas.length} falharam`);
   falhas.forEach(f => console.log('  FALHA: ' + f));

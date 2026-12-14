@@ -54,6 +54,7 @@ async function abrirCliente(browser, srv, nome, html, opts = {}) {
   await page.exposeFunction('__fb_login', async (email, pw) => { const c = srv.contas[email]; return c && c.pw === pw ? c.uid : null; });
   await page.exposeFunction('__fb_criarconta', async (email, pw) => { if (srv.contas[email]) return null; const uid = 'novo' + Object.keys(srv.contas).length; srv.contas[email] = { uid, pw }; return uid; });
   await page.exposeFunction('__fb_apagarconta', async email => { delete srv.contas[email]; return true; });
+  await page.exposeFunction('__fb_trocarsenha', async (email, nova) => { if (srv.contas[email]) srv.contas[email].pw = nova; return true; });
   await page.exposeFunction('__fb_set', async (p, v) => { await quandoOnline(); srv.set(p, v, nome); return true; });
   await page.exposeFunction('__fb_cas', async (p, esperado, v) => {
     await quandoOnline();
@@ -74,10 +75,11 @@ async function abrirCliente(browser, srv, nome, html, opts = {}) {
   const uid = opts.uid || 'U';
   if (!opts.semUsuario) { srv.raiz.usuarios = srv.raiz.usuarios || {}; if (!srv.raiz.usuarios[uid]) srv.raiz.usuarios[uid] = opts.perfil || { nome: 'Teste', perfil: 'admin' }; }
   // versão antiga: login por senha escrita (sessionStorage); versão nova: usuário já logado na autenticação simulada.
-  await page.addInitScript(([semLogin, uid]) => { try {
+  const emailDoUid = Object.keys(srv.contas).find(e => srv.contas[e] && srv.contas[e].uid === uid) || null;
+  await page.addInitScript(([semLogin, uid, email]) => { try {
     sessionStorage.setItem('srcapas_auth', 'teste');
-    if (!sessionStorage.getItem('__fbSeed')) { sessionStorage.setItem('__fbSeed', '1'); if (!semLogin) sessionStorage.setItem('__fbUser', JSON.stringify({ uid: uid })); }
-  } catch (e) {} }, [!!opts.semLogin, uid]);
+    if (!sessionStorage.getItem('__fbSeed')) { sessionStorage.setItem('__fbSeed', '1'); if (!semLogin) sessionStorage.setItem('__fbUser', JSON.stringify({ uid: uid, email: email })); }
+  } catch (e) {} }, [!!opts.semLogin, uid, emailDoUid]);
   if (opts.localInicial) await page.addInitScript(dados => {
     if (localStorage.getItem('__semeado')) return;
     Object.keys(dados).forEach(k => localStorage.setItem(k, dados[k])); localStorage.setItem('__semeado', '1');
