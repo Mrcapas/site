@@ -433,7 +433,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const a = ev.target.closest('a[data-aba]'); if (!a) return;
     ev.preventDefault(); irParaAba(a.dataset.aba);
   });
-  window.addEventListener('hashchange', () => { if (EU) irParaAba(abaDoEndereco()); });
+  // fora do sistema, o endereço também troca entre o login e o primeiro acesso (sem precisar recarregar)
+  window.addEventListener('hashchange', () => {
+    if (EU) { irParaAba(abaDoEndereco()); return; }
+    if (criandoAdmin || !auth) return;
+    mostrar(location.hash === '#primeiro-acesso' ? 'tela-primeiro' : 'tela-login');
+  });
   iniciar();
 });
 </script>

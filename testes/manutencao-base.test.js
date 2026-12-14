@@ -255,6 +255,21 @@ const abrir = (browser, srv, opts = {}) => abrirCliente(browser, srv, 'c', opts.
     await c.fechar();
   });
 
+  await rodar(browser, 'B14', 'o endereço troca entre login e primeiro acesso sem recarregar', async srv => {
+    srv.raiz.usuarios = undefined; srv.contas = {};
+    const c = await abrir(browser, srv, { semLogin: true });
+    await c.page.waitForSelector('#tela-login:not([hidden])');
+    await c.page.evaluate(() => { location.hash = '#primeiro-acesso'; });
+    await c.page.waitForSelector('#tela-primeiro:not([hidden])');
+    confere(!(await visivel(c.page, '#tela-login')), 'B14: o login deveria sumir ao ir para o primeiro acesso');
+    await c.page.click('#p-voltar');
+    await c.page.waitForSelector('#tela-login:not([hidden])');
+    confere(!(await visivel(c.page, '#tela-primeiro')), 'B14: "Voltar ao login" deveria sair do primeiro acesso');
+    confere(!(await c.page.evaluate(() => location.hash)), 'B14: o endereço deveria voltar ao normal');
+    confere(errosReais(c).length === 0, 'B14: erros no console: ' + errosReais(c).join(' | '));
+    await c.fechar();
+  });
+
   await browser.close();
   console.log(`\n${ok} verificações passaram, ${falhas.length} falharam`);
   falhas.forEach(f => console.log('  FALHA: ' + f));

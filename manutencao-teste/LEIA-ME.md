@@ -12,7 +12,7 @@ Nada daqui vai para `/manutencao/` (produção) sem o dono pedir. Enquanto isso,
 - `index.html` — a página inteira (um arquivo só).
 - `regras.json` — regras de segurança do Realtime Database desta etapa. Tudo fica negado, exceto `usuarios` e `tags`.
 - `../testes/regras-manutencao.test.js` — 77 verificações das regras (`node testes/regras-manutencao.test.js`).
-- `../testes/manutencao-base.test.js` — 61 verificações da página no navegador, com Firebase simulado
+- `../testes/manutencao-base.test.js` — 65 verificações da página no navegador, com Firebase simulado
   (`node testes/manutencao-base.test.js`).
 
 ## O que só você pode fazer (console do Firebase)
