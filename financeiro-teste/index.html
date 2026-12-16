@@ -256,6 +256,10 @@ function sk(t){return`srcapas_${t}_${ST.empresa}_${ST.ano}_${String(ST.mes).padS
 function load(t){try{return JSON.parse(localStorage.getItem(sk(t))||'[]')}catch{return[]}}
 function save(t,d){localStorage.setItem(sk(t),JSON.stringify(d));flashSaved();pushToFB();}
 function loadO(t){try{return JSON.parse(localStorage.getItem(sk(t))||'{}')}catch{return{}}}
+// Saldo de recompra que sobrou do mês anterior e foi trazido para este mês (digitado no card do DRE).
+// Entra no saldo de recompra (DRE e Controle de Estoque) e no saldo do PagBank, nunca no faturamento.
+function recompraAnterior(){return +(loadO('recompra_meta').recompraAnt||0)}
+function setRecompraAnterior(v){saveO('recompra_meta',Object.assign(loadO('recompra_meta'),{recompraAnt:+v||0}))}
 function saveO(t,d){localStorage.setItem(sk(t),JSON.stringify(d));flashSaved();pushToFB();}
 
 // ── FIREBASE REALTIME DATABASE ─────────────────────────────
@@ -2086,7 +2090,8 @@ function renderDRE(){
   const lucroLiq=lucroBruto-t.taxas-despesas-t.cred-t.perdas; // Perdas subtraídas separadamente
 
   // ── Saldo de recompra
-  const disponivel=cmvManual-t.compras+t.perdas; // Perdas somam no disponível (não são compras)
+  const recAnt=recompraAnterior(); // o que sobrou do mês anterior e veio para este mês
+  const disponivel=cmvManual-t.compras+t.perdas+recAnt; // Perdas somam no disponível (não são compras)
 
   // ── Conferência
   const totalConf=totalBancos+t.finAReceber;
@@ -2147,7 +2152,13 @@ function renderDRE(){
       ${card(`${H('🔄 Saldo de Recompra','var(--amber)')}
         ${R('CMV (acum. Entradas)',cmvManual,'gold')}
         ${R('(-) Compra',t.compras,'neg')}
-        ${R('(-) Perdas',t.perdas,'neg')}
+        ${R('(+) Perdas a repor',t.perdas,'pos')}
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 14px;border-bottom:1px solid var(--border-lite);font-size:12px">
+          <span style="color:var(--muted)">(+) Recompra do mês anterior</span>
+          <input type="number" step="0.01" id="dre-rec-ant" value="${recAnt||''}" placeholder="0,00" title="O que sobrou de recompra no mês passado. Soma aqui, no Controle de Estoque e no saldo do PagBank."
+            style="width:86px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px;font-weight:500;padding:3px 6px;border:1px solid var(--border);border-radius:5px;background:var(--bg);color:var(--text)"
+            onchange="setRecompraAnterior(this.value);renderDRE()">
+        </div>
         ${Rtot('Disponível',disponivel,disponivel>=0?'pos':'neg')}`)}
 
       ${card(`${H('Conferência Vendas - Banco','#7FC9A8')}
@@ -3146,7 +3157,8 @@ function calcSaldoBancos(){
   const pixNet=(t.pix-tpixB)-saiBanco('infinitepay');
   return{
     // Araruama: PIX soma no PagBank; Bacaxá: PIX vai pra InfinitePay
-    pagbank:(t.cart-tcartB)+t.rend+t.finRecebido+(cfg.pixBanco==='pagbank'?pixNet:0)-saiBanco('pagbank')-verifB+tIn('pagbank')-tOut('pagbank'),
+    // o dinheiro da recompra que sobrou do mês anterior continua no banco: entra como saldo de abertura
+    pagbank:(t.cart-tcartB)+t.rend+t.finRecebido+(cfg.pixBanco==='pagbank'?pixNet:0)-saiBanco('pagbank')-verifB+tIn('pagbank')-tOut('pagbank')+recompraAnterior(),
     infinitepay:cfg.temInfinitePay?pixNet+tIn('infinitepay')-tOut('infinitepay'):0,
     malote:t.din-saiBanco('malote')+tIn('malote')-tOut('malote'),
     getnet:(t.getnet||0)-tgetnetB-saiBanco('getnet')+tIn('getnet')-tOut('getnet'),
@@ -3203,6 +3215,7 @@ function renderBancaria(){
         <div style="border:1px solid var(--border);border-radius:10px;padding:16px;background:var(--bg-card);border-top:3px solid ${corBanco[bid]}">
           <div style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">${nomeBanco[bid]}</div>
           <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:${saldos[bid]>=0?'var(--green)':'var(--red)'}">R$ ${fmt(saldos[bid])}</div>
+          ${bid==='pagbank'&&recompraAnterior()?`<div style="font-size:10px;color:var(--muted);margin-top:5px">inclui ${fmt(recompraAnterior())} de recompra do mês anterior</div>`:''}
         </div>`).join('')}
     </div>
 
@@ -3268,15 +3281,17 @@ async function renderEstoque(){
   }else{
     c.innerHTML='<div class="empty">⏳ <div>Carregando dados das 3 lojas…</div></div>';
     dadosPorLoja=await Promise.all(LOJAS_ESTOQUE.map(async lj=>{
-      const [en,sa]=await Promise.all([
+      const [en,sa,meta]=await Promise.all([
         loadEmpresaMesUniversal('entradas',lj.v),
-        loadEmpresaMesUniversal('saidas',lj.v)
+        loadEmpresaMesUniversal('saidas',lj.v),
+        loadEmpresaMesUniversal('recompra_meta',lj.v)
       ]);
       const cmv=en.reduce((s,r)=>s+(+r.cmv||0),0);
       const compras=sa.filter(r=>CAT_SAIDA_COMPRAS.includes(r.cat)).reduce((s,r)=>s+(+r.val||0),0);
       const perdas=sa.filter(r=>r.cat==='Perda').reduce((s,r)=>s+(+r.val||0),0);
-      const disponivel=cmv-compras+perdas;
-      return{...lj,cmv,compras,perdas,disponivel,sa};
+      const recAnt=+((meta&&meta.recompraAnt)||0); // o que sobrou no mês anterior, digitado no DRE da loja
+      const disponivel=cmv-compras+perdas+recAnt;
+      return{...lj,cmv,compras,perdas,recAnt,disponivel,sa};
     }));
     if(ST.tab!=='estoque')return; // usuário já saiu da aba enquanto buscava
     _estoqueCache={key:cacheKey,dados:dadosPorLoja};
@@ -3284,6 +3299,7 @@ async function renderEstoque(){
 
   const totCmv=dadosPorLoja.reduce((s,d)=>s+d.cmv,0);
   const totCompras=dadosPorLoja.reduce((s,d)=>s+d.compras,0);
+  const totRecAnt=dadosPorLoja.reduce((s,d)=>s+d.recAnt,0);
   const totDisponivel=dadosPorLoja.reduce((s,d)=>s+d.disponivel,0);
 
   const painel=(titulo,campo,totVal,cor)=>{
@@ -3299,6 +3315,7 @@ async function renderEstoque(){
   let h='<div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:22px">';
   h+=painel('CMV','cmv',totCmv,'var(--gold)');
   h+=painel('Compras (Merc. + Frete)','compras',totCompras,'var(--red)');
+  if(totRecAnt)h+=painel('Recompra do mês anterior','recAnt',totRecAnt,'var(--amber)');
   h+=painel('Saldo de Compras Disponível','disponivel',totDisponivel,'var(--green)');
   h+='</div>';
 
