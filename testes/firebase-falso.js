@@ -57,6 +57,7 @@
         window.__fbApagou = (window.__fbApagou || 0) + 1;
         return window.__fb_apagarconta(u.email).then(function () { gravar(null); });
       };
+      u.getIdToken = function () { return Promise.resolve('token-de-teste-' + u.uid); };
       u.updatePassword = function (nova) {
         if (String(nova).length < 6) { var e = new Error('fraca'); e.code = 'auth/weak-password'; return Promise.reject(e); }
         return window.__fb_trocarsenha(u.email, nova);

@@ -16,6 +16,9 @@ const htmlOriginal = fs.readFileSync(PAGINA, 'utf8');
 const CFG = /(apiKey|authDomain|databaseURL|projectId): '[^']*'/g;
 const htmlOriginal2 = htmlOriginal.replace(CFG, "$1: 'PREENCHER'");
 const htmlConfigurado = htmlOriginal.replace(CFG, "$1: 'teste'");
+// variante com o Apps Script dos anexos configurado (nos testes o endereço é atendido por um dublê)
+const htmlComAnexos = htmlConfigurado.replace("const ANEXOS_URL = 'PREENCHER'", "const ANEXOS_URL = 'https://script.google.com/macros/s/teste/exec'");
+const PNG2x2 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z8DwnwEJMKEJUMwBAG9IAjkGnDKhAAAAAElFTkSuQmCC', 'base64');
 
 const filtros = process.argv.slice(2);
 let ok = 0; const falhas = [];
@@ -719,6 +722,74 @@ const abrir = (browser, srv, opts = {}) => abrirCliente(browser, srv, 'c', opts.
     await c.page.selectOption('#os-situacao', 'cancelada');
     await c.page.waitForFunction(() => document.querySelectorAll('#os-lista tbody tr').length === 1);
     confere((await c.page.textContent('#os-lista')).includes('Cancelada'), 'B32: deveria sobrar a cancelada');
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B33', 'sem o Drive configurado, a aba de anexos explica em vez de quebrar', async srv => {
+    comTags(srv); const id = comOS(srv);
+    const c = await abrir(browser, srv, { uid: 'ven', url: UOS(id) });
+    await c.page.waitForSelector('[data-aba-os=anexos]');
+    await c.page.click('[data-aba-os=anexos]');
+    await c.page.waitForFunction(() => document.querySelector('#conteudo').textContent.includes('Anexos'));
+    const txt = await c.page.textContent('#conteudo');
+    confere(txt.includes('ainda não foi configurado'), 'B33: deveria avisar que falta configurar: ' + txt.slice(0, 200));
+    confere(!(await c.page.$('#os-anx-form')), 'B33: sem configuração, não deveria oferecer o envio');
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B34', 'anexar foto: reduz, manda para o Drive e registra a referência na OS', async srv => {
+    comTags(srv); const id = comOS(srv);
+    const c = await abrir(browser, srv, { uid: 'ven', url: UOS(id), html: htmlComAnexos });
+    await c.page.waitForSelector('[data-aba-os=anexos]');
+    // dublê do Apps Script: guarda o que recebeu e responde como o script responderia
+    await c.page.evaluate(() => {
+      window.__pedidos = [];
+      window.fetch = (url, opcoes) => {
+        const corpo = JSON.parse(opcoes.body);
+        window.__pedidos.push({ url: url, corpo: corpo });
+        if (corpo.acao === 'ler') return Promise.resolve({ json: () => Promise.resolve({ ok: true, nome: 'foto_estado-1.jpg', mime: 'image/jpeg', base64: corpo.id === 'drive-1' ? 'iVBORw0KGgo=' : '' }) });
+        return Promise.resolve({ json: () => Promise.resolve({ ok: true, id: 'drive-1', nome: 'foto_estado-20261214-150200.jpg', mime: 'image/jpeg', bytes: 1234 }) });
+      };
+    });
+    await c.page.click('[data-aba-os=anexos]');
+    await c.page.waitForSelector('#os-anx-form');
+    await c.page.click('#os-anx-enviar');
+    await c.page.waitForFunction(() => document.getElementById('os-anx-erro').textContent.includes('Escolha'));
+    await c.page.setInputFiles('#os-anx-arquivo', { name: 'foto.png', mimeType: 'image/png', buffer: PNG2x2 });
+    await c.page.selectOption('#os-anx-tipo', 'foto_estado');
+    await c.page.click('#os-anx-enviar');
+    await c.page.waitForSelector('[data-ver-anexo]');
+    const pedido = (await c.page.evaluate(() => window.__pedidos))[0];
+    confere(pedido.url.indexOf('script.google.com') > 0, 'B34: deveria chamar o Apps Script: ' + pedido.url);
+    confere(pedido.corpo.idToken === 'token-de-teste-ven' && pedido.corpo.uid === 'ven', 'B34: deveria mandar o token de quem está logado');
+    confere(pedido.corpo.loja === 'bac' && pedido.corpo.os === id && pedido.corpo.tipo === 'foto_estado', 'B34: dados do pedido: ' + JSON.stringify([pedido.corpo.loja, pedido.corpo.os, pedido.corpo.tipo]));
+    confere(pedido.corpo.mime === 'image/jpeg', 'B34: a foto deveria virar JPEG antes de subir: ' + pedido.corpo.mime);
+    confere(typeof pedido.corpo.base64 === 'string' && pedido.corpo.base64.length > 10 && pedido.corpo.base64.indexOf('data:') < 0, 'B34: deveria mandar só o conteúdo em base64');
+    const anx = Object.values(srv.raiz.os.bac[id].anexos || {});
+    confere(anx.length === 1 && anx[0].driveId === 'drive-1' && anx[0].tipo === 'foto_estado', 'B34: anexo na OS: ' + JSON.stringify(anx));
+    confere(anx[0].por.uid === 'ven' && typeof anx[0].em === 'number', 'B34: assinatura do anexo');
+    confere(JSON.stringify(anx[0]).indexOf('base64') < 0, 'B34: o arquivo não pode ir parar no banco, só a referência');
+    // abrir o anexo busca de volta pelo mesmo caminho
+    await c.page.click('[data-ver-anexo]');
+    await c.page.waitForSelector('#os-anexo-vendo img');
+    const leitura = (await c.page.evaluate(() => window.__pedidos)).filter(p => p.corpo.acao === 'ler')[0];
+    confere(leitura && leitura.corpo.id === 'drive-1' && leitura.corpo.idToken === 'token-de-teste-ven', 'B34: a leitura deveria mandar o id e o token');
+    confere(errosReais(c).length === 0, 'B34: erros no console: ' + errosReais(c).join(' | '));
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B35', 'se o Drive recusar, a OS não fica com anexo fantasma', async srv => {
+    comTags(srv); const id = comOS(srv);
+    const c = await abrir(browser, srv, { uid: 'tec', url: UOS(id), html: htmlComAnexos });
+    await c.page.waitForSelector('[data-aba-os=anexos]');
+    await c.page.evaluate(() => { window.fetch = () => Promise.resolve({ json: () => Promise.resolve({ ok: false, erro: 'sem acesso' }) }); });
+    await c.page.click('[data-aba-os=anexos]');
+    await c.page.waitForSelector('#os-anx-form');
+    await c.page.setInputFiles('#os-anx-arquivo', { name: 'foto.png', mimeType: 'image/png', buffer: PNG2x2 });
+    await c.page.click('#os-anx-enviar');
+    await c.page.waitForFunction(() => document.getElementById('os-anx-erro').textContent.includes('Não deu para anexar'));
+    confere((await c.page.textContent('#os-anx-erro')).includes('sem acesso'), 'B35: deveria mostrar o motivo do script');
+    confere(!srv.raiz.os.bac[id].anexos, 'B35: nada pode ser registrado na OS se o Drive recusou');
     await c.fechar();
   });
 

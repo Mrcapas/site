@@ -1,10 +1,11 @@
-# Manutenção Mr. Capas — ambiente de teste (Etapas 1 a 3)
+# Manutenção Mr. Capas — ambiente de teste (Etapas 1 a 5)
 
 Esta pasta é o **sistema novo de Manutenção**, separado do financeiro. O que já funciona:
 login por usuário e senha, três perfis (Admin, Vendedor, Técnico), cadastro das **tags de serviço**,
 criação de acessos pelo admin, a **abertura da OS** com numeração por loja e o **andamento**: o técnico assume,
-põe em reparo e descreve o serviço; orçamentos sucessivos, observações e histórico. A entrega em dois passos,
-a impressão, as peças, os pagamentos do cliente e os anexos vêm nas próximas etapas.
+põe em reparo e descreve o serviço; orçamentos sucessivos, observações e histórico; os **anexos** no Google
+Drive; e o **fechamento**: peças com comprovante, pagamentos do cliente, DOC da venda e a entrega em dois
+passos. A Ordem de Serviço e a Ordem de Entrega impressas e o pagamento semanal do técnico vêm a seguir.
 
 Nada daqui vai para `/manutencao/` (produção) sem o dono pedir. Enquanto isso, tudo roda só em
 `/manutencao-teste/`, com um banco Firebase **de teste, novo e vazio**. Não use dados reais de clientes nele.
@@ -15,8 +16,9 @@ Nada daqui vai para `/manutencao/` (produção) sem o dono pedir. Enquanto isso,
 - `regras.json` — regras de segurança do Realtime Database. Negam tudo, menos o que já existe:
   `usuarios`, `tags`, `os` (com orçamentos, observações e histórico), `os_sensivel` e `contadores`. **Sempre que este arquivo mudar, cole o conteúdo
   novo em Realtime Database → Regras → Publicar**, senão o sistema passa a receber "permission denied".
-- `../testes/regras-manutencao.test.js` — 282 verificações das regras (`node testes/regras-manutencao.test.js`).
-- `../testes/manutencao-base.test.js` — 174 verificações da página no navegador, com Firebase simulado
+- `anexos.gs` — o Apps Script que guarda os arquivos na pasta privada do Drive (veja abaixo).
+- `../testes/regras-manutencao.test.js` — 306 verificações das regras (`node testes/regras-manutencao.test.js`).
+- `../testes/manutencao-base.test.js` — 188 verificações da página no navegador, com Firebase simulado
   (`node testes/manutencao-base.test.js`).
 
 ## O que só você pode fazer (console do Firebase)
@@ -74,6 +76,80 @@ Eu não digito senhas nem mexo na sua conta. Estes passos são seus, uma vez só
 12. Como vendedor, confirmar que não aparecem os botões de reparo nem o de cancelar.
 13. Um usuário com `ativo` = `false`, ou que existe no Authentication mas não em `usuarios/`, vê "Sem acesso".
 
+## Anexos no Google Drive
+
+Os arquivos da OS (fotos e vídeo do estado, comprovantes, folhas assinadas) **não** ficam no banco: ficam
+numa pasta privada do Drive da empresa. A página nunca fala com o Drive direto — ela manda o arquivo para um
+Apps Script, que roda com a conta dona da pasta.
+
+Quem pode enviar e ler: só quem está logado no sistema. O script não tem senha própria. Ele pega o token do
+Firebase que a página manda e pergunta ao próprio banco se aquele token é de um usuário ativo e se ele pode
+ler aquela OS. Se as regras disserem não, o script recusa. É a mesma porta do resto do sistema.
+
+### Passo a passo (uma vez só)
+
+1. **Criar a pasta.** No Drive da conta da empresa, crie uma pasta, por exemplo `Manutenção — anexos`.
+   Não compartilhe com ninguém. Abra a pasta e copie o id: é o trecho depois de `/folders/` no endereço.
+2. **Criar o script.** Vá em https://script.google.com → *Novo projeto*. Apague o conteúdo e cole o arquivo
+   `anexos.gs` desta pasta.
+3. **Preencher o começo do script.** Em `PASTA_RAIZ`, cole o id da pasta do passo 1. Confira se `BANCO` é o
+   endereço do Realtime Database do projeto de teste. Salve.
+4. **Publicar.** *Implantar* → *Nova implantação* → tipo *App da Web*.
+   - *Executar como*: **eu** (a conta dona da pasta).
+   - *Quem pode acessar*: **qualquer pessoa**. Isso é necessário porque quem chama é o navegador do vendedor,
+     que não está logado no Google — a segurança vem do token do Firebase, conferido dentro do script.
+   - Autorize quando o Google pedir (ele vai avisar que o app não é verificado; é seu).
+   - Copie o endereço que termina em `/exec`.
+5. **Colar o endereço na página.** Me mande esse endereço que eu preencho `ANEXOS_URL` no `index.html`,
+   ou troque você mesmo a linha `const ANEXOS_URL = 'PREENCHER';` no começo do script da página.
+
+### Como conferir
+
+Abra uma OS → aba *Anexos* → escolha *Foto do estado*, mande uma foto do celular e veja se ela aparece na
+lista. Clique em *Abrir*: a foto tem que aparecer na própria página. Depois confira no Drive que o arquivo
+caiu em `Manutenção — anexos / bac / BAC-2026-0001` (ou a loja e o número que você usou).
+
+### Limites deste caminho
+
+- Até 12 MB por arquivo. Fotos são reduzidas para no máximo 1600 px antes de subir, então uma foto de celular
+  fica em torno de algumas centenas de KB. Vídeo entra inteiro: grave curto.
+- Anexo não se apaga pelo sistema.
+- O endereço do script é público: qualquer um pode chamá-lo, mas sem um token válido do sistema ele recusa.
+  Se um dia esse endereço vazar e começar a receber chamadas à toa, dá para republicar o script num endereço
+  novo e trocar a `ANEXOS_URL`.
+- O Apps Script tem cota diária por conta. Para o volume das lojas sobra, mas se um dia estourar, o aviso
+  aparece como erro ao anexar.
+
+## Regras do banco: republicar depois desta etapa
+
+O arquivo `regras.json` mudou com o fechamento (peças, pagamentos, DOC da venda, os dois passos e a trava
+depois de fechada). **Enquanto você não publicar a versão nova no console, a tela de fechamento vai dar
+"permissão negada".** O caminho é o mesmo do passo 4 acima: *Realtime Database* → *Regras* → apagar tudo →
+colar `regras.json` → *Publicar*. Se quiser, eu faço isso com você pelo navegador, conferindo tamanho e
+soma de verificação antes de publicar, como das outras vezes.
+
+## Como o fechamento funciona
+
+Quem fecha é o vendedor da loja (ou o admin); o técnico vê a aba mas não mexe nela. A aba *Fechamento*
+mostra o que ainda falta e só libera o passo 1 quando tudo está em dia:
+
+1. **Serviço concluído e descrito** pelo técnico.
+2. **Peças**: nome, custo e o comprovante de pagamento anexado. Obrigatório quando o serviço tem tag
+   "com peça". Metade do custo entra no acerto do técnico, na etapa do pagamento.
+3. **Valor final**: por padrão é o do último orçamento; se for diferente, a tela exige a observação.
+4. **Pagamentos do cliente**: data, valor e forma. O sinal da abertura já conta no total. PIX e cartão
+   pedem o código da transação e o comprovante; em dinheiro não há. A soma precisa fechar com o valor final.
+5. **DOC da venda no PDV**: número único por loja, digitado à mão (o sistema não conversa com o PDVNET).
+6. **Passo 1 — entrega**: registra a entrega e põe a OS em *Aguardando assinatura*. Daí em diante
+   valor, pagamentos, peças e DOC não mudam mais.
+7. **Passo 2 — folha assinada**: anexa a foto da Ordem de Entrega assinada e fecha a OS.
+
+Depois de fechada, nada mais entra na OS: nem observação, nem anexo, nem mudança de status. A única exceção é
+a **reabertura pelo admin**, no card *Andamento*: enquanto o técnico não tiver sido pago por essa OS, o admin
+pode reabri-la com um motivo. Ela volta para *Pronto*, a entrega e a folha assinada são desfeitas, e valor,
+pagamentos, peças e DOC voltam a aceitar correção. Os anexos e o histórico continuam — a reabertura e o motivo
+entram no histórico. Depois do acerto semanal com o técnico, não reabre mais, nem pelo admin.
+
 ## Limites desta etapa (de propósito)
 
 - Não dá para apagar um acesso pelo sistema, só desativar (o histórico da pessoa fica nas OS).
@@ -94,3 +170,15 @@ Eu não digito senhas nem mexo na sua conta. Estes passos são seus, uma vez só
   Se a gravação da OS falhar depois de reservar o número, aquele número fica sem uso; buraco na sequência
   é normal e preferível a número repetido.
 - Valores ficam em centavos (`orcamentoCent`, `sinal.valorCent`) para não haver erro de arredondamento.
+- O código da transação (PIX e cartão) é único no sistema todo, e o DOC da venda é único por loja: o banco
+  recusa o segundo lançamento com o mesmo número. Se você corrigir um DOC antes da entrega, o número antigo
+  fica reservado e não pode ser reaproveitado.
+- Pagamento lançado errado: só o admin tira, e só antes da entrega. Peça registrada errada, idem.
+- O banco confere a soma dos pagamentos contra o valor final, mas não consegue contar quantas peças a OS
+  precisa ter: essa parte (tag "com peça" sem nenhuma peça registrada) é travada pela tela.
+- A Ordem de Entrega impressa ainda não existe; o passo 1 por ora só registra a entrega.
+- A trava da reabertura olha o campo `acertoTecnico` da OS, que **ainda não existe**: ele será gravado pela
+  etapa do pagamento semanal. Até lá nenhuma OS tem esse campo, e toda OS fechada pode ser reaberta pelo admin;
+  quando o pagamento semanal entrar, a trava passa a valer sozinha.
+- Reabrir não apaga nada do que já foi registrado: anexos, orçamentos, observações e histórico ficam. O DOC
+  da venda volta a ser editável, e o número antigo continua reservado naquela loja.

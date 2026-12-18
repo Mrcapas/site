@@ -286,6 +286,26 @@ f('histórico assinado por outro', false, P21 + '/historico/h9', { texto: 'Statu
 fLer('técnico lê a OS para trabalhar', true, P21, U('tec'));
 fLer('técnico segue sem ler o CPF', false, 'os_sensivel/bac/2026-0021', U('tec'));
 
+// ---- anexos (os arquivos ficam no Drive; aqui fica só a referência)
+const anexo = { tipo: 'foto_estado', driveId: '1AbCdEfGhIjKlMnOpQrStUvWxYz', nome: 'foto_estado-20261214-150200.jpg', mime: 'image/jpeg', bytes: 234567, em: AGORA, por: porVen };
+f('vendedor anexa foto', true, P21 + '/anexos/a1', anexo, U('ven'));
+f('técnico anexa comprovante da peça', true, P21 + '/anexos/a1', Object.assign({}, anexo, { tipo: 'comprovante_peca', por: porTec }), U('tec'));
+f('anexo em OS cancelada ainda entra', true, P22 + '/anexos/a1', Object.assign({}, anexo, { por: porAdm }), U('adm'));
+f('tipo de anexo inventado', false, P21 + '/anexos/a1', Object.assign({}, anexo, { tipo: 'selfie' }), U('ven'));
+f('anexo sem o id do Drive', false, P21 + '/anexos/a1', { tipo: 'foto_estado', nome: 'x.jpg', em: AGORA, por: porVen }, U('ven'));
+f('anexo assinado por outro', false, P21 + '/anexos/a1', Object.assign({}, anexo, { por: porTec }), U('ven'));
+f('anexo com data falsa', false, P21 + '/anexos/a1', Object.assign({}, anexo, { em: AGORA - 90000 }), U('ven'));
+f('anexo com campo a mais', false, P21 + '/anexos/a1', Object.assign({}, anexo, { url: 'https://drive.google.com/x' }), U('ven'));
+f('anônimo não anexa', false, P21 + '/anexos/a1', anexo, null);
+(function () {
+  const b2 = JSON.parse(JSON.stringify(bancoFluxo));
+  b2.os.bac['2026-0021'].anexos = { a1: anexo };
+  const r = permitido(regras, b2, { op: 'write', path: P21 + '/anexos/a1', novo: Object.assign({}, anexo, { driveId: 'outro' }), auth: U('ven'), agora: AGORA });
+  if (r === false) ok++; else falhas.push('ANEXO NÃO SE TROCA: esperado false, veio ' + r);
+  const r2 = permitido(regras, b2, { op: 'write', path: P21 + '/anexos/a1', novo: null, auth: U('adm'), agora: AGORA });
+  if (r2 === false) ok++; else falhas.push('anexo não se apaga: esperado false, veio ' + r2);
+})();
+
 // ---- tudo o que ainda não tem regra fica fechado, até para o admin
 for (const caminho of ['historico', 'acertos', 'pagamentos', '_qualquer']) {
   lerNao(`admin não lê ${caminho} (sem regra)`, caminho, U('adm'));

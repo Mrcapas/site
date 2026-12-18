@@ -135,4 +135,33 @@ function validar(regras, raizAntes, raizDepois, ps, auth, agora) {
   return visita(no, vars, ps);
 }
 
-module.exports = { permitido, Snap };
+// Gravação em vários caminhos de uma vez (db.ref().update({...})): o Firebase exige que
+// cada caminho passe o .write e que as validações rodem sobre o resultado já com tudo junto.
+function permitidoUpdate(regras, banco, { caminhos, auth = null, agora = 1700000000000 }) {
+  const base = clone(banco || {});
+  let raizDepois = base;
+  for (const p of Object.keys(caminhos)) raizDepois = aplicar(raizDepois, partes(p), caminhos[p]);
+  const raizAntes = new Snap(clone(banco || {}));
+  for (const p of Object.keys(caminhos)) {
+    const ps = partes(p);
+    const ctxDe = prof => ({
+      auth, root: raizAntes, now: agora,
+      data: snapEm(banco || {}, ps.slice(0, prof)),
+      newData: snapEm(raizDepois, ps.slice(0, prof))
+    });
+    let no = regras.rules, vars = {}, liberou = false;
+    for (let i = 0; i <= ps.length; i++) {
+      if (no && avaliar(no['.' + 'write'], ctxDe(i), vars)) { liberou = true; break; }
+      if (i === ps.length) break;
+      const f = filhoDaRegra(no, ps[i]);
+      if (!f) { no = null; break; }
+      no = f.no; vars = Object.assign({}, vars, f.vars);
+    }
+    if (!liberou) return false;
+    if (caminhos[p] === null) continue;
+    if (!validar(regras, raizAntes, raizDepois, ps, auth, agora)) return false;
+  }
+  return true;
+}
+
+module.exports = { permitido, permitidoUpdate, Snap };

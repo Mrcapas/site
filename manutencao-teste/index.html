@@ -204,6 +204,8 @@ const FIREBASE_CONFIG = {
   databaseURL: 'https://manutencao-mrcapas-teste-default-rtdb.firebaseio.com',
   projectId: 'manutencao-mrcapas-teste'
 };
+// Endereço do Apps Script que guarda os anexos na pasta privada do Drive (veja o LEIA-ME).
+const ANEXOS_URL = 'PREENCHER';
 const AMBIENTE_TESTE = true; // vira false só quando o dono mandar publicar em /manutencao/
 
 const DOMINIO_LOGIN = '@mrcapas.local';
@@ -378,13 +380,21 @@ const STATUS = {
   em_analise:   { nome: 'Em análise',   chip: 'andando' },
   em_reparo:    { nome: 'Em reparo',    chip: 'andando' },
   pronto:       { nome: 'Pronto',       chip: 'pronto' },
+  aguardando_assinatura: { nome: 'Aguardando assinatura', chip: 'andando' },
+  fechada:      { nome: 'Fechada',      chip: 'ok' },
   sem_conserto: { nome: 'Sem conserto', chip: 'off' },
   cancelada:    { nome: 'Cancelada',    chip: 'off' }
 };
 const nomeStatus = st => (STATUS[st] || {}).nome || st;
 const chipStatus = st => '<span class="chip ' + ((STATUS[st] || {}).chip || '') + '">' + esc(nomeStatus(st)) + '</span>';
-// a OS saiu do caminho normal (cancelada ou sem conserto) e não aceita mais mudanças
-const emAndamento = o => o.status !== 'cancelada' && o.status !== 'sem_conserto';
+// a OS saiu do caminho normal (cancelada ou sem conserto) ou já fechou: não aceita mais mudanças
+const emAndamento = o => o.status !== 'cancelada' && o.status !== 'sem_conserto' && o.status !== 'fechada';
+const osFechada = o => o.status === 'fechada';
+// o que o cliente já pagou: os pagamentos lançados no fechamento mais o sinal da abertura
+const sinalCent = o => (o.sinal ? o.sinal.valorCent : 0);
+const totalPagoCent = o => (o.pagoCent || 0) + sinalCent(o);
+// o valor que vale para o fechamento: o confirmado, ou o do último orçamento enquanto não se confirma
+const valorFinalCent = o => (typeof o.valorFinalCent === 'number' ? o.valorFinalCent : o.orcamentoCent);
 const FORMAS = { dinheiro: 'Dinheiro', pix: 'PIX', cartao: 'Cartão' };
 let _lojaAtual = null;
 // Cada desenho de tela recebe um número. Uma leitura que termina depois de o usuário
@@ -461,6 +471,91 @@ function dataBr(iso) {
 function hojeIso() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+
+// ── ANEXOS (arquivos na pasta privada do Drive, pelo Apps Script) ───────────
+const TIPOS_ANEXO = {
+  foto_estado: 'Foto do estado',
+  video_estado: 'Vídeo do estado',
+  comprovante_peca: 'Comprovante da peça',
+  comprovante_pagamento: 'Comprovante de pagamento',
+  os_assinada: 'OS de entrada assinada',
+  entrega_assinada: 'Ordem de entrega assinada'
+};
+const MAX_ANEXO = 12 * 1024 * 1024;
+const anexosLigados = () => ANEXOS_URL && ANEXOS_URL !== 'PREENCHER';
+
+function lerComoDataUrl(arquivo) {
+  return new Promise((ok, erro) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => erro(new Error('não deu para ler o arquivo'));
+    r.readAsDataURL(arquivo);
+  });
+}
+
+// foto grande vira JPEG de até 1600 px: sobe rápido e ocupa pouco no Drive
+function reduzirFoto(dataUrl) {
+  return new Promise(ok => {
+    const img = new Image();
+    img.onload = () => {
+      const maior = Math.max(img.width, img.height);
+      if (!maior) return ok(dataUrl);
+      const escala = Math.min(1, 1600 / maior);
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * escala); c.height = Math.round(img.height * escala);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      try { ok(c.toDataURL('image/jpeg', 0.82)); } catch (e) { ok(dataUrl); }
+    };
+    img.onerror = () => ok(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function chamarAnexos(corpo) {
+  if (!anexosLigados()) return Promise.reject(new Error('os anexos ainda não foram configurados'));
+  return Promise.resolve(auth.currentUser.getIdToken()).then(token =>
+    fetch(ANEXOS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ idToken: token, uid: EU.uid }, corpo))
+    }).then(r => r.json())
+  ).then(r => {
+    if (!r || !r.ok) throw new Error((r && r.erro) || 'o Drive recusou o pedido');
+    return r;
+  });
+}
+
+function enviarAnexo(o, tipo, arquivo, aoAndar) {
+  const ehFoto = /^image\//.test(arquivo.type);
+  if (arquivo.size > MAX_ANEXO) return Promise.reject(new Error('arquivo grande demais (máximo 12 MB)'));
+  aoAndar('lendo o arquivo…');
+  return lerComoDataUrl(arquivo)
+    .then(dataUrl => (ehFoto ? reduzirFoto(dataUrl) : dataUrl))
+    .then(dataUrl => {
+      const virgula = dataUrl.indexOf(',');
+      const mime = (dataUrl.slice(5, dataUrl.indexOf(';')) || arquivo.type || 'application/octet-stream');
+      const base64 = dataUrl.slice(virgula + 1);
+      if (base64.length * 0.75 > MAX_ANEXO) throw new Error('arquivo grande demais depois de preparado');
+      aoAndar('enviando para o Drive…');
+      return chamarAnexos({ acao: 'enviar', loja: o.loja, os: o.id, tipo: tipo, nome: arquivo.name, mime: mime, base64: base64 });
+    })
+    .then(r => {
+      aoAndar('registrando na OS…');
+      const item = { tipo: tipo, driveId: r.id, nome: r.nome, em: firebase.database.ServerValue.TIMESTAMP, por: { uid: EU.uid, nome: EU.nome } };
+      if (r.mime) item.mime = r.mime;
+      if (typeof r.bytes === 'number') item.bytes = r.bytes;
+      const chave = novoId('x');
+      return db.ref('os/' + o.loja + '/' + o.id + '/anexos/' + chave).set(item).then(() => chave);
+    });
+}
+
+function bytesEmTexto(n) {
+  if (!n && n !== 0) return '';
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
+  return (n / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB';
 }
 
 // ── TELAS ───────────────────────────────────────────────────────────────────
@@ -603,6 +698,7 @@ function desenharFormOS(loja, ids, tags, ativas) {
           '<label class="lb" for="a-est">Estado em que o aparelho foi entregue <small>(se liga ou não, trincas, arranhões, amassados, botões, câmera, umidade)</small></label>' +
           '<textarea class="fi" id="a-est" maxlength="1500" style="min-height:110px"></textarea>' +
           '<div class="aviso" style="margin-top:14px">Senha, PIN ou padrão de desbloqueio: o cliente escreve ou desenha no papel da OS. O sistema não guarda esse dado.</div>' +
+          '<p class="nota">Fotos e vídeo do estado entram logo depois de abrir, na aba Anexos da OS.</p>' +
         '</div>' +
         '<div class="card"><h2>Atendimento</h2>' +
           '<label class="lb" for="t-ana">Análise inicial <small>(opcional)</small></label>' +
@@ -763,7 +859,9 @@ function telaDetalheOS(loja, id) {
 // guarda o que a pessoa já digitou, para o redesenho (a OS é lida ao vivo) não apagar
 function camposAbertos() {
   const v = {};
-  ['os-obs', 'os-serv', 'os-orc-valor', 'os-orc-motivo', 'os-orc-prazo', 'os-motivo'].forEach(i => { const e = $(i); if (e) v[i] = e.value; });
+  ['os-obs', 'os-serv', 'os-orc-valor', 'os-orc-motivo', 'os-orc-prazo', 'os-motivo',
+   'os-vf-valor', 'os-vf-obs', 'os-pc-nome', 'os-pc-custo', 'os-pg-valor', 'os-pg-data',
+   'os-pg-transacao', 'os-doc'].forEach(i => { const e = $(i); if (e) v[i] = e.value; });
   return v;
 }
 function devolverCampos(v) { Object.keys(v).forEach(i => { const e = $(i); if (e && !e.value) e.value = v[i]; }); }
@@ -774,7 +872,7 @@ function desenharDetalheOS() {
   const tagsNomes = Object.keys(o.tags || {}).map(id => (_tags[id] && _tags[id].nome) || id);
   const dado = (rotulo, valor) => '<div><dt>' + esc(rotulo) + '</dt><dd>' + esc(valor || '—') + '</dd></div>';
   const orcs = lista(o.orcamentos);
-  const abas = [['resumo', 'Resumo'], ['orcamentos', 'Orçamentos'], ['observacoes', 'Observações'], ['historico', 'Histórico']];
+  const abas = [['resumo', 'Resumo'], ['orcamentos', 'Orçamentos'], ['fechamento', 'Fechamento'], ['observacoes', 'Observações'], ['anexos', 'Anexos'], ['historico', 'Histórico']];
 
   let painel = '';
   if (_abaOS === 'resumo') {
@@ -802,7 +900,12 @@ function desenharDetalheOS() {
       '</div>' +
       (o.saida ? '<div class="card"><h2>' + esc(nomeStatus(o.saida.tipo)) + '</h2><dl class="dados">' +
         dado('Motivo', o.saida.motivo) + dado('Quem', o.saida.por.nome) + dado('Quando', dataHoraBr(o.saida.em)) + '</dl></div>' : '') +
-      '<div class="card"><div class="aviso">Peças, pagamentos do cliente, anexos e o fechamento em dois passos chegam nas próximas etapas.</div></div>';
+      '<div class="card"><h2>Fechamento</h2><dl class="dados">' +
+        dado('Valor final', (typeof o.valorFinalCent === 'number' ? 'R$ ' + reais(o.valorFinalCent) : 'ainda não confirmado')) +
+        dado('Já pago', 'R$ ' + reais(totalPagoCent(o))) +
+        dado('DOC da venda', o.docVenda) +
+        dado('Entrega registrada', o.entrega ? dataHoraBr(o.entrega.em) + ' por ' + o.entrega.por.nome : 'ainda não') +
+      '</dl><p class="nota">As peças, os pagamentos e os dois passos da entrega ficam na aba Fechamento.</p></div>';
   } else if (_abaOS === 'orcamentos') {
     painel = '<div class="card"><h2>Orçamentos lançados</h2>' +
       '<table class="t"><thead><tr><th scope="col">Quando</th><th scope="col" style="width:40%">Motivo</th><th scope="col">Quem</th><th scope="col" style="text-align:right">Valor</th><th scope="col">Prazo</th></tr></thead><tbody>' +
@@ -824,6 +927,8 @@ function desenharDetalheOS() {
         '<div class="campo" style="flex:0 1 190px"><label class="lb" for="os-orc-prazo">Prazo novo <small>(opcional)</small></label><input class="fi" id="os-orc-prazo" type="date"></div>' +
         '<button class="btn" type="submit">Lançar</button></form><p class="erro" id="os-orc-erro" role="alert"></p></div>' : '') +
       '</div>';
+  } else if (_abaOS === 'fechamento') {
+    painel = painelFechamento(o, lista);
   } else if (_abaOS === 'observacoes') {
     const obs = lista(o.observacoes, -1);
     painel = '<div class="card"><h2>Observações</h2>' +
@@ -835,6 +940,30 @@ function desenharDetalheOS() {
         '<div style="margin-top:12px"><button class="btn" type="submit">Adicionar observação</button></div>' +
         '<p class="erro" id="os-obs-erro" role="alert"></p>' +
         '<p class="nota">Observações não se editam nem se apagam; ficam com nome e hora.</p></form>' : '') +
+      '</div>';
+  } else if (_abaOS === 'anexos') {
+    const anx = lista(o.anexos, -1);
+    painel = '<div class="card"><h2>Anexos</h2>' +
+      (anexosLigados() ? '' : '<div class="aviso" style="margin-bottom:16px">O envio de arquivos ainda não foi configurado. Siga a parte “Anexos no Google Drive” do LEIA-ME e cole o endereço do Apps Script em <code>ANEXOS_URL</code>.</div>') +
+      (anx.length
+        ? '<table class="t"><thead><tr><th scope="col">Tipo</th><th scope="col">Quem anexou</th><th scope="col" class="quando">Quando</th><th scope="col">Arquivo</th></tr></thead><tbody>' +
+          anx.map(a => '<tr data-anexo="' + esc(a.k) + '"><td>' + esc(TIPOS_ANEXO[a.tipo] || a.tipo) + '</td><td>' + esc(a.por.nome) + '</td>' +
+            '<td class="quando">' + esc(dataHoraBr(a.em)) + '</td>' +
+            '<td><button class="btn btn-linha btn-peq" type="button" data-ver-anexo="' + esc(a.k) + '">Abrir</button>' +
+            '<span class="nota" style="margin-left:8px">' + esc(bytesEmTexto(a.bytes)) + '</span></td></tr>').join('') +
+          '</tbody></table><div id="os-anexo-vendo" style="margin-top:16px"></div>'
+        : '<p style="margin:0 0 4px">Nenhum arquivo anexado ainda.</p>') +
+      (podeMexerNaOS(o) && anexosLigados()
+        ? '<div style="margin-top:18px"><h2>Anexar arquivo</h2>' +
+          '<form class="linha" id="os-anx-form" autocomplete="off">' +
+          '<div class="campo" style="flex:0 1 240px"><label class="lb" for="os-anx-tipo">Tipo</label>' +
+          '<select class="fi" id="os-anx-tipo">' + Object.keys(TIPOS_ANEXO).map(t => '<option value="' + t + '">' + esc(TIPOS_ANEXO[t]) + '</option>').join('') + '</select></div>' +
+          '<div class="campo"><label class="lb" for="os-anx-arquivo">Arquivo <small>(foto, vídeo curto ou PDF, até 12 MB)</small></label>' +
+          '<input class="fi" id="os-anx-arquivo" type="file" accept="image/*,video/*,application/pdf"></div>' +
+          '<button class="btn" type="submit" id="os-anx-enviar">Anexar</button></form>' +
+          '<p class="erro" id="os-anx-erro" role="alert"></p><p class="nota" id="os-anx-andando"></p>' +
+          '<p class="nota">Os arquivos ficam numa pasta privada do Drive da empresa; aqui fica só a referência. Fotos são reduzidas antes de subir. Anexo não se apaga.</p></div>'
+        : '') +
       '</div>';
   } else {
     const hist = lista(o.historico, -1);
@@ -859,6 +988,16 @@ function desenharDetalheOS() {
   const f1 = $('os-obs-form'); if (f1) f1.addEventListener('submit', adicionarObservacao);
   const f2 = $('os-orc-form'); if (f2) f2.addEventListener('submit', lancarOrcamento);
   const f3 = $('os-acao-form'); if (f3) f3.addEventListener('submit', confirmarAcao);
+  const f4 = $('os-anx-form'); if (f4) f4.addEventListener('submit', anexarArquivo);
+  const f5 = $('os-vf-form'); if (f5) f5.addEventListener('submit', confirmarValorFinal);
+  const f6 = $('os-pc-form'); if (f6) f6.addEventListener('submit', registrarPeca);
+  const f7 = $('os-pg-form'); if (f7) f7.addEventListener('submit', lancarPagamento);
+  const f8 = $('os-sn-form'); if (f8) f8.addEventListener('submit', completarSinal);
+  const f9 = $('os-doc-form'); if (f9) f9.addEventListener('submit', gravarDocVenda);
+  const f10 = $('os-fc-form'); if (f10) f10.addEventListener('submit', fecharOS);
+  const b1 = $('os-entrega'); if (b1) b1.addEventListener('click', registrarEntrega);
+  $('conteudo').querySelectorAll('[data-tirar-pg]').forEach(b => b.addEventListener('click', () => tirarPagamento(b.dataset.tirarPg)));
+  $('conteudo').querySelectorAll('[data-ver-anexo]').forEach(b => b.addEventListener('click', () => verAnexo(b.dataset.verAnexo)));
   $('conteudo').querySelectorAll('[data-acao-os]').forEach(b => b.addEventListener('click', () => pedirAcao(b.dataset.acaoOs)));
   devolverCampos(guardado);
 }
@@ -882,13 +1021,31 @@ const ACOES = {
   voltar:       { rotulo: 'Voltar para Em reparo',    texto: 'Status de Pronto para Em reparo' },
   pronto:       { rotulo: 'Marcar serviço concluído', texto: 'Serviço descrito; status para Pronto' },
   sem_conserto: { rotulo: 'Marcar sem conserto',      texto: 'Status para Sem conserto' },
-  cancelada:    { rotulo: 'Cancelar OS',              texto: 'OS cancelada' }
+  cancelada:    { rotulo: 'Cancelar OS',              texto: 'OS cancelada' },
+  reabrir:      { rotulo: 'Reabrir OS',               texto: 'OS reaberta' }
 };
+// OS fechada volta a ser mexida só pelo admin, e só enquanto o acerto com o técnico não saiu
+const podeReabrir = o => osFechada(o) && EU.perfil === 'admin' && !o.acertoTecnico;
 
 function cardAndamento(o) {
   if (!emAndamento(o)) {
+    let form = '';
+    if (_acaoPedida === 'reabrir' && podeReabrir(o)) {
+      form = '<form class="card" id="os-acao-form" autocomplete="off" style="border-color:#151515">' +
+        '<h2>Reabrir OS</h2>' +
+        '<p style="margin:0 0 10px">A OS volta para <b>Pronto</b>. A entrega e a folha assinada são desfeitas, e valor, pagamentos, peças e DOC voltam a aceitar correção. Os anexos e o histórico continuam.</p>' +
+        '<label class="lb" for="os-motivo">Motivo <small>(fica no histórico)</small></label>' +
+        '<textarea class="fi" id="os-motivo" maxlength="500" style="min-height:84px"></textarea>' +
+        '<div class="linha" style="margin-top:12px;justify-content:flex-end">' +
+          '<button class="btn btn-linha" type="button" data-acao-os="">Cancelar</button>' +
+          '<button class="btn" type="submit" id="os-acao-ok">Confirmar</button></div>' +
+        '<p class="erro" id="os-acao-erro" role="alert"></p></form>';
+    }
     return '<div class="card"><h2>Andamento</h2><p style="margin:0">Esta OS está como <b>' + esc(nomeStatus(o.status)) + '</b> e não recebe mais mudanças.</p>' +
-      '<p class="nota">A reabertura pelo admin chega junto com o fechamento.</p></div>';
+      (osFechada(o) ? '<p class="nota">OS fechada: os dados ficam para consulta e para o acerto do técnico.</p>' : '') +
+      (podeReabrir(o) ? '<button class="btn btn-linha btn-bloco" type="button" data-acao-os="reabrir" style="margin-top:12px">Reabrir OS</button>' : '') +
+      (osFechada(o) && o.acertoTecnico ? '<p class="nota">O técnico já foi pago por esta OS: ela não reabre mais.</p>' : '') +
+      '</div>' + form;
   }
   const passos = [];
   if (podeAndarComOS(o)) {
@@ -919,7 +1076,11 @@ function cardAndamento(o) {
     '<p style="margin:0 0 14px">Situação: <b>' + esc(nomeStatus(o.status)) + '</b>' + (o.tecnico ? ' · técnico ' + esc(o.tecnico.nome) : ' · sem técnico') + '</p>' +
     (passos.length
       ? passos.map(a => '<button class="btn ' + (a === 'cancelada' || a === 'sem_conserto' ? 'btn-linha ' : '') + 'btn-bloco" type="button" data-acao-os="' + a + '">' + esc(ACOES[a].rotulo) + '</button>').join('')
-      : '<p class="nota" style="margin:0">Nada para fazer aqui com o seu perfil agora.</p>') +
+      : '') +
+    ((o.status === 'pronto' || o.status === 'aguardando_assinatura')
+      ? '<p class="nota" style="margin:' + (passos.length ? '10px 0 0' : '0') + '">' +
+        esc(itensDoFechamento(o).filter(i => !i.ok).length + ' item(ns) na aba Fechamento antes de entregar o aparelho.') + '</p>'
+      : (passos.length ? '' : '<p class="nota" style="margin:0">Nada para fazer aqui com o seu perfil agora.</p>')) +
     '</div>' + form;
 }
 
@@ -932,12 +1093,14 @@ function confirmarAcao(ev) {
   const texto = $('os-serv') ? $('os-serv').value.trim() : '';
   const motivo = $('os-motivo') ? $('os-motivo').value.trim() : '';
   if (acao === 'pronto' && texto.length < 2) return erro('Descreva o serviço realizado.');
-  if ((acao === 'sem_conserto' || acao === 'cancelada') && motivo.length < 3) return erro('Escreva o motivo.');
+  if ((acao === 'sem_conserto' || acao === 'cancelada' || acao === 'reabrir') && motivo.length < 3) return erro('Escreva o motivo.');
   const btn = $('os-acao-ok'); btn.disabled = true;
   const agora = firebase.database.ServerValue.TIMESTAMP;
   const eu = { uid: EU.uid, nome: EU.nome };
-  const novoStatus = acao === 'voltar' ? 'em_reparo' : acao;
+  const novoStatus = acao === 'voltar' ? 'em_reparo' : acao === 'reabrir' ? 'pronto' : acao;
   const mudancas = { status: novoStatus };
+  // reabrir desfaz os dois passos da entrega na mesma gravação
+  if (acao === 'reabrir') { mudancas.entrega = null; mudancas.fechamento = null; }
   if (!o.tecnico && EU.perfil === 'tecnico') mudancas.tecnico = eu;
   if (acao === 'pronto') mudancas.servicoFeito = { texto: texto, em: agora, por: eu };
   if (acao === 'sem_conserto' || acao === 'cancelada') mudancas.saida = { tipo: novoStatus, motivo: motivo, em: agora, por: eu };
@@ -979,6 +1142,379 @@ function adicionarObservacao(ev) {
     .set({ texto: texto, em: firebase.database.ServerValue.TIMESTAMP, por: { uid: EU.uid, nome: EU.nome } })
     .then(() => { if ($('os-obs')) $('os-obs').value = ''; aviso('Observação adicionada.'); })
     .catch(e => erro(mensagemDeGravacao(e)));
+}
+
+
+function anexarArquivo(ev) {
+  ev.preventDefault();
+  const o = _osAberta;
+  const erro = m => { $('os-anx-erro').textContent = m; $('os-anx-andando').textContent = ''; };
+  const andando = m => { $('os-anx-andando').textContent = m; };
+  const campo = $('os-anx-arquivo'), arquivo = campo.files && campo.files[0];
+  if (!arquivo) return erro('Escolha o arquivo.');
+  erro('');
+  const btn = $('os-anx-enviar'); btn.disabled = true;
+  enviarAnexo(o, $('os-anx-tipo').value, arquivo, andando)
+    .then(() => { andando(''); aviso('Arquivo anexado.'); })
+    .catch(e => { btn.disabled = false; erro('Não deu para anexar: ' + ((e && e.message) || 'erro')); });
+}
+
+function verAnexo(chave) {
+  const o = _osAberta, a = (o.anexos || {})[chave];
+  const onde = $('os-anexo-vendo');
+  if (!a || !onde) return;
+  onde.innerHTML = '<p class="nota">Buscando no Drive…</p>';
+  chamarAnexos({ acao: 'ler', loja: o.loja, os: o.id, id: a.driveId }).then(r => {
+    const bin = atob(r.base64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: r.mime || 'application/octet-stream' }));
+    const titulo = '<div class="nota" style="margin-bottom:8px">' + esc(TIPOS_ANEXO[a.tipo] || a.tipo) + ' · ' + esc(r.nome) + '</div>';
+    if (/^image\//.test(r.mime)) onde.innerHTML = titulo + '<img src="' + url + '" alt="' + esc(TIPOS_ANEXO[a.tipo] || 'anexo') + '" style="max-width:100%;border-radius:10px;border:1px solid #E3E1DB">';
+    else if (/^video\//.test(r.mime)) onde.innerHTML = titulo + '<video src="' + url + '" controls style="max-width:100%;border-radius:10px"></video>';
+    else onde.innerHTML = titulo + '<a class="btn btn-linha" href="' + url + '" download="' + esc(r.nome) + '" style="display:inline-flex">Baixar ' + esc(r.nome) + '</a>';
+  }).catch(e => { onde.innerHTML = '<p class="erro">Não deu para abrir: ' + esc((e && e.message) || 'erro') + '</p>'; });
+}
+
+// ── FECHAMENTO DA OS (etapa 5) ──────────────────────────────────────────────
+// A OS só fecha com tudo em dia. Esta lista é a mesma conferida pelas regras do banco,
+// e a tela mostra o que ainda falta em vez de deixar o botão falhar.
+function itensDoFechamento(o) {
+  const exigePeca = Object.keys(o.tags || {}).some(t => _tags[t] && _tags[t].exigePeca === true);
+  const pecas = Object.keys(o.pecas || {}).length;
+  const temValor = typeof o.valorFinalCent === 'number';
+  const falta = valorFinalCent(o) - totalPagoCent(o);
+  const sinalCobravel = !!o.sinal && o.sinal.forma !== 'dinheiro';
+  const sinalPendente = sinalCobravel && !o.sinal.comprovante;
+  return [
+    { ok: !!o.servicoFeito, titulo: 'Serviço concluído e descrito',
+      falta: 'o técnico ainda não marcou Pronto com a descrição do que foi feito' },
+    { ok: !exigePeca || pecas > 0, titulo: 'Comprovante da peça',
+      falta: 'o serviço tem tag com peça: registre a peça com o comprovante de pagamento' },
+    { ok: temValor, titulo: 'Valor final confirmado',
+      falta: 'confirme o valor que o cliente vai pagar' },
+    { ok: temValor && falta === 0, titulo: 'Pagamentos batem com o valor final',
+      falta: falta > 0 ? 'faltam R$ ' + reais(falta) + ' para completar o valor final'
+                       : 'os pagamentos passam R$ ' + reais(-falta) + ' do valor final' },
+    sinalCobravel ? { ok: !sinalPendente, titulo: 'Comprovante do sinal da abertura',
+      falta: 'o sinal foi em ' + (FORMAS[(o.sinal || {}).forma] || '') + ' e ainda está sem comprovante' } : null,
+    { ok: !!o.docVenda, titulo: 'DOC da venda no PDV',
+      falta: 'lance a venda no PDVNET e anote o número aqui' },
+    { ok: !!o.entrega, titulo: 'Passo 1 · entrega registrada',
+      falta: 'registre a entrega para gerar a Ordem de Entrega' },
+    { ok: !!o.fechamento, titulo: 'Passo 2 · folha assinada anexada',
+      falta: 'anexe a foto da Ordem de Entrega assinada pelo cliente' }
+  ].filter(Boolean);
+}
+
+function painelFechamento(o, lista) {
+  const podeLoja = (EU.perfil === 'admin' || (EU.perfil === 'vendedor' && (EU.lojas || {})[o.loja] === true));
+  const mexe = podeLoja && emAndamento(o) && !o.entrega;
+  const itens = itensDoFechamento(o);
+  // os dois passos da entrega aparecem como pendentes até serem feitos: a trava olha só o resto
+  const pendentes = itens.filter(i => !i.ok && i.titulo.indexOf('Passo') !== 0);
+  const pecas = lista(o.pecas), pagos = lista(o.pagamentos);
+  const custoPecas = pecas.reduce((t, p) => t + p.custoCent, 0);
+  const anexoNome = ch => { const a = (o.anexos || {})[ch]; return a ? a.nome : 'anexo'; };
+  const botaoAnexo = ch => (o.anexos || {})[ch]
+    ? '<button class="btn btn-linha btn-peq" type="button" data-ver-anexo="' + esc(ch) + '">' + esc(anexoNome(ch)) + '</button>'
+    : '<span class="nota">—</span>';
+
+  let h = '<div class="card"><h2>O que falta para fechar</h2>' +
+    '<table class="t"><tbody>' +
+    itens.map(i => '<tr><td style="width:28px">' + (i.ok ? '<span class="chip ok">ok</span>' : '<span class="chip off">falta</span>') + '</td>' +
+      '<td>' + esc(i.titulo) + (i.ok ? '' : '<div class="nota" style="margin:2px 0 0">' + esc(i.falta) + '</div>') + '</td></tr>').join('') +
+    '</tbody></table>' +
+    (osFechada(o) ? '<p class="nota">OS fechada em ' + esc(dataHoraBr(o.fechamento ? o.fechamento.em : o.criadaEm)) + '. Nada mais pode ser alterado.</p>' : '') +
+    '</div>';
+
+  // valor final
+  h += '<div class="card"><h2>Valor final</h2><dl class="dados">' +
+    '<div><dt>Último orçamento</dt><dd>R$ ' + reais(o.orcamentoCent) + '</dd></div>' +
+    '<div><dt>Valor final</dt><dd>' + (typeof o.valorFinalCent === 'number' ? 'R$ ' + reais(o.valorFinalCent) : 'ainda não confirmado') + '</dd></div>' +
+    '</dl>' +
+    (o.observacaoValor ? '<div class="nota-bloco"><small>por que o valor mudou</small>' + esc(o.observacaoValor) + '</div>' : '') +
+    (mexe ? '<form class="linha" id="os-vf-form" autocomplete="off" style="margin-top:14px">' +
+      '<div class="campo" style="flex:0 1 160px"><label class="lb" for="os-vf-valor">Valor final (R$)</label>' +
+      '<input class="fi" id="os-vf-valor" inputmode="decimal" placeholder="' + esc(reais(o.orcamentoCent)) + '"></div>' +
+      '<div class="campo"><label class="lb" for="os-vf-obs">Observação <small>(obrigatória se for diferente do orçamento)</small></label>' +
+      '<input class="fi" id="os-vf-obs" maxlength="500" placeholder="por que o valor mudou"></div>' +
+      '<button class="btn" type="submit">Confirmar valor</button></form><p class="erro" id="os-vf-erro" role="alert"></p>' : '') +
+    '<p class="nota">O valor final pode ser corrigido até a entrega ser registrada.</p></div>';
+
+  // peças
+  h += '<div class="card"><h2>Peças usadas</h2>' +
+    (pecas.length
+      ? '<table class="t"><thead><tr><th scope="col">Peça</th><th scope="col">Comprovante</th><th scope="col">Quem</th><th scope="col" style="text-align:right">Custo</th></tr></thead><tbody>' +
+        pecas.map(p => '<tr><td>' + esc(p.nome) + '</td><td>' + botaoAnexo(p.comprovante) + '</td><td>' + esc(p.por.nome) + '</td>' +
+          '<td class="num" style="text-align:right">R$ ' + reais(p.custoCent) + '</td></tr>').join('') +
+        '<tr><td colspan="3" style="font-weight:800">Total</td><td class="num" style="text-align:right;font-weight:800">R$ ' + reais(custoPecas) + '</td></tr>' +
+        '</tbody></table>'
+      : '<p style="margin:0 0 4px">Nenhuma peça registrada.</p>') +
+    (mexe && anexosLigados() ? '<form id="os-pc-form" autocomplete="off" style="margin-top:16px"><h2>Registrar peça</h2>' +
+      '<div class="linha">' +
+      '<div class="campo"><label class="lb" for="os-pc-nome">Peça</label><input class="fi" id="os-pc-nome" maxlength="80" placeholder="tela, bateria…"></div>' +
+      '<div class="campo" style="flex:0 1 150px"><label class="lb" for="os-pc-custo">Custo (R$)</label><input class="fi" id="os-pc-custo" inputmode="decimal" placeholder="0,00"></div>' +
+      '<div class="campo"><label class="lb" for="os-pc-arquivo">Comprovante de pagamento da peça</label>' +
+      '<input class="fi" id="os-pc-arquivo" type="file" accept="image/*,application/pdf"></div>' +
+      '<button class="btn" type="submit" id="os-pc-enviar">Registrar</button></div></form>' +
+      '<p class="erro" id="os-pc-erro" role="alert"></p><p class="nota" id="os-pc-andando"></p>' +
+      '<p class="nota">O comprovante é obrigatório. Metade do custo entra no acerto do técnico.</p>'
+      : (mexe ? '<div class="aviso" style="margin-top:16px">Para registrar peças é preciso configurar o envio de arquivos (ver o LEIA-ME).</div>' : '')) +
+    '</div>';
+
+  // pagamentos do cliente
+  const linhaSinal = o.sinal
+    ? '<tr><td class="quando">na abertura</td><td>Sinal</td><td>' + esc(FORMAS[o.sinal.forma] || o.sinal.forma) + '</td>' +
+      '<td>' + (o.sinal.comprovante ? botaoAnexo(o.sinal.comprovante) : (o.sinal.forma === 'dinheiro' ? '<span class="nota">não precisa</span>' : '<span class="chip off">falta</span>')) + '</td>' +
+      '<td class="num" style="text-align:right">R$ ' + reais(o.sinal.valorCent) + '</td><td></td></tr>'
+    : '';
+  h += '<div class="card"><h2>Pagamentos do cliente</h2>' +
+    '<table class="t"><thead><tr><th scope="col">Data</th><th scope="col">Lançado por</th><th scope="col">Forma</th><th scope="col">Comprovante</th><th scope="col" style="text-align:right">Valor</th><th scope="col"></th></tr></thead><tbody>' +
+    linhaSinal +
+    pagos.map(p => '<tr><td class="quando">' + esc(dataBr(p.data)) + '</td><td>' + esc(p.por.nome) + '</td>' +
+      '<td>' + esc(FORMAS[p.forma] || p.forma) + (p.transacao ? '<div class="nota" style="margin:2px 0 0">' + esc(p.transacao) + '</div>' : '') + '</td>' +
+      '<td>' + (p.comprovante ? botaoAnexo(p.comprovante) : '<span class="nota">não precisa</span>') + '</td>' +
+      '<td class="num" style="text-align:right">R$ ' + reais(p.valorCent) + '</td>' +
+      '<td style="text-align:right">' + (EU.perfil === 'admin' && mexe ? '<button class="btn btn-linha btn-peq" type="button" data-tirar-pg="' + esc(p.k) + '">Tirar</button>' : '') + '</td></tr>').join('') +
+    '<tr><td colspan="4" style="font-weight:800">Total pago</td><td class="num" style="text-align:right;font-weight:800">R$ ' + reais(totalPagoCent(o)) + '</td><td></td></tr>' +
+    '<tr><td colspan="4" class="nota">Valor final</td><td class="num" style="text-align:right">R$ ' + reais(valorFinalCent(o)) + '</td><td></td></tr>' +
+    '</tbody></table>' +
+    (mexe && o.sinal && o.sinal.forma !== 'dinheiro' && !o.sinal.comprovante && anexosLigados()
+      ? '<form id="os-sn-form" autocomplete="off" style="margin-top:16px"><h2>Comprovante do sinal</h2>' +
+        '<div class="linha"><div class="campo" style="flex:0 1 220px"><label class="lb" for="os-sn-transacao">Código da transação</label>' +
+        '<input class="fi" id="os-sn-transacao" maxlength="40" autocapitalize="characters" spellcheck="false"></div>' +
+        '<div class="campo"><label class="lb" for="os-sn-arquivo">Comprovante</label><input class="fi" id="os-sn-arquivo" type="file" accept="image/*,application/pdf"></div>' +
+        '<button class="btn" type="submit" id="os-sn-enviar">Anexar ao sinal</button></div></form>' +
+        '<p class="erro" id="os-sn-erro" role="alert"></p><p class="nota" id="os-sn-andando"></p>' : '') +
+    (mexe ? '<form id="os-pg-form" autocomplete="off" style="margin-top:16px"><h2>Lançar pagamento</h2>' +
+      '<div class="linha">' +
+      '<div class="campo" style="flex:0 1 150px"><label class="lb" for="os-pg-valor">Valor (R$)</label><input class="fi" id="os-pg-valor" inputmode="decimal" placeholder="0,00"></div>' +
+      '<div class="campo" style="flex:0 1 170px"><label class="lb" for="os-pg-data">Data</label><input class="fi" id="os-pg-data" type="date" value="' + esc(hojeIso()) + '"></div>' +
+      '<div class="campo" style="flex:0 1 150px"><label class="lb" for="os-pg-forma">Forma</label><select class="fi" id="os-pg-forma">' +
+      Object.keys(FORMAS).map(f => '<option value="' + f + '">' + esc(FORMAS[f]) + '</option>').join('') + '</select></div>' +
+      '<div class="campo" style="flex:0 1 200px"><label class="lb" for="os-pg-transacao">Código da transação</label>' +
+      '<input class="fi" id="os-pg-transacao" maxlength="40" autocapitalize="characters" spellcheck="false" placeholder="só PIX e cartão"></div>' +
+      '<div class="campo"><label class="lb" for="os-pg-arquivo">Comprovante <small>(PIX e cartão)</small></label>' +
+      '<input class="fi" id="os-pg-arquivo" type="file" accept="image/*,application/pdf"></div>' +
+      '<button class="btn" type="submit" id="os-pg-enviar">Lançar</button></div></form>' +
+      '<p class="erro" id="os-pg-erro" role="alert"></p><p class="nota" id="os-pg-andando"></p>' +
+      '<p class="nota">Em dinheiro não há comprovante. O código da transação não se repete no sistema.</p>' : '') +
+    '</div>';
+
+  // DOC da venda
+  h += '<div class="card"><h2>DOC da venda no PDV</h2>' +
+    '<p style="margin:0 0 4px">' + (o.docVenda ? 'Número <b>' + esc(o.docVenda) + '</b>' : 'Ainda não lançado.') + '</p>' +
+    (mexe ? '<form class="linha" id="os-doc-form" autocomplete="off" style="margin-top:14px">' +
+      '<div class="campo" style="flex:0 1 220px"><label class="lb" for="os-doc">Número do DOC</label>' +
+      '<input class="fi" id="os-doc" maxlength="20" autocapitalize="characters" spellcheck="false" value="' + esc(o.docVenda || '') + '"></div>' +
+      '<button class="btn" type="submit">Gravar DOC</button></form><p class="erro" id="os-doc-erro" role="alert"></p>' : '') +
+    '<p class="nota">O número é único por loja e fica só aqui; o sistema não conversa com o PDVNET.</p></div>';
+
+  // os dois passos
+  h += '<div class="card"><h2>Entrega ao cliente</h2>' +
+    (o.entrega
+      ? '<p style="margin:0 0 4px">Passo 1 feito em ' + esc(dataHoraBr(o.entrega.em)) + ' por ' + esc(o.entrega.por.nome) + '.</p>'
+      : '<p style="margin:0 0 4px">Passo 1: registrar a entrega. A partir daí a OS trava para alterações e espera a folha assinada.</p>') +
+    (o.fechamento
+      ? '<p style="margin:8px 0 4px">Passo 2 feito em ' + esc(dataHoraBr(o.fechamento.em)) + ' por ' + esc(o.fechamento.por.nome) + ' · folha: ' + botaoAnexo(o.fechamento.folha) + '</p>'
+      : '') +
+    (podeLoja && !o.entrega && emAndamento(o)
+      ? '<button class="btn btn-bloco" type="button" id="os-entrega" ' + (pendentes.length ? 'disabled' : '') + '>Registrar entrega (passo 1)</button>' +
+        (pendentes.length ? '<p class="nota">Resolva os itens acima primeiro.</p>' : '') +
+        '<p class="erro" id="os-entrega-erro" role="alert"></p>'
+      : '') +
+    (podeLoja && o.entrega && !o.fechamento && emAndamento(o)
+      ? (anexosLigados()
+          ? '<form id="os-fc-form" autocomplete="off" style="margin-top:14px">' +
+            '<div class="linha"><div class="campo"><label class="lb" for="os-fc-arquivo">Foto da Ordem de Entrega assinada</label>' +
+            '<input class="fi" id="os-fc-arquivo" type="file" accept="image/*,application/pdf"></div>' +
+            '<button class="btn" type="submit" id="os-fc-enviar">Fechar OS (passo 2)</button></div></form>' +
+            '<p class="erro" id="os-fc-erro" role="alert"></p><p class="nota" id="os-fc-andando"></p>'
+          : '<div class="aviso" style="margin-top:14px">Falta configurar o envio de arquivos para anexar a folha assinada.</div>')
+      : '') +
+    '<p class="nota">A Ordem de Entrega impressa chega na etapa dos documentos; por ora o passo 1 só registra a entrega.</p></div>';
+  return h;
+}
+
+function hojeIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+// ── GRAVAÇÕES DO FECHAMENTO ────────────────────────────────────────────────
+const codigoTransacao = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const caminhoOS = o => 'os/' + o.loja + '/' + o.id + '/';
+const marca = () => ({ em: firebase.database.ServerValue.TIMESTAMP, por: { uid: EU.uid, nome: EU.nome } });
+function comHistorico(o, mudancas, texto) {
+  mudancas[caminhoOS(o) + 'historico/' + novoId('h')] = Object.assign({ texto: texto }, marca());
+  return mudancas;
+}
+
+function confirmarValorFinal(ev) {
+  ev.preventDefault();
+  const o = _osAberta, erro = m => { $('os-vf-erro').textContent = m; };
+  const bruto = $('os-vf-valor').value.trim();
+  const valor = bruto === '' ? o.orcamentoCent : centavosDe(bruto);
+  const obs = $('os-vf-obs').value.trim();
+  if (valor === null) return erro('Valor inválido. Use o formato 380,00.');
+  if (valor !== o.orcamentoCent && obs.length < 3) return erro('O valor é diferente do orçamento: escreva a observação.');
+  erro('');
+  const m = {};
+  m[caminhoOS(o) + 'valorFinalCent'] = valor;
+  if (valor !== o.orcamentoCent) m[caminhoOS(o) + 'observacaoValor'] = obs;
+  db.ref().update(comHistorico(o, m, 'Valor final em R$ ' + reais(valor) + (obs ? ': ' + obs : '')))
+    .then(() => { ['os-vf-valor', 'os-vf-obs'].forEach(i => { if ($(i)) $(i).value = ''; }); aviso('Valor final confirmado.'); })
+    .catch(e => erro(mensagemDeGravacao(e)));
+}
+
+function registrarPeca(ev) {
+  ev.preventDefault();
+  const o = _osAberta;
+  const erro = m => { $('os-pc-erro').textContent = m; $('os-pc-andando').textContent = ''; };
+  const andando = m => { $('os-pc-andando').textContent = m; };
+  const nome = $('os-pc-nome').value.trim(), custo = centavosDe($('os-pc-custo').value);
+  const campo = $('os-pc-arquivo'), arquivo = campo.files && campo.files[0];
+  if (nome.length < 2) return erro('Escreva qual é a peça.');
+  if (custo === null || custo < 1) return erro('Custo inválido.');
+  if (!arquivo) return erro('Anexe o comprovante de pagamento da peça.');
+  erro('');
+  const btn = $('os-pc-enviar'); btn.disabled = true;
+  enviarAnexo(o, 'comprovante_peca', arquivo, andando).then(chave => {
+    andando('registrando a peça…');
+    const m = {};
+    m[caminhoOS(o) + 'pecas/' + novoId('p')] = Object.assign({ nome: nome, custoCent: custo, comprovante: chave }, marca());
+    return db.ref().update(comHistorico(o, m, 'Peça ' + nome + ' por R$ ' + reais(custo)));
+  }).then(() => {
+    andando(''); ['os-pc-nome', 'os-pc-custo'].forEach(i => { if ($(i)) $(i).value = ''; });
+    if ($('os-pc-arquivo')) $('os-pc-arquivo').value = '';
+    aviso('Peça registrada.');
+  }).catch(e => { btn.disabled = false; erro('Não deu para registrar: ' + ((e && e.message) || 'erro')); });
+}
+
+function lancarPagamento(ev) {
+  ev.preventDefault();
+  const o = _osAberta;
+  const erro = m => { $('os-pg-erro').textContent = m; $('os-pg-andando').textContent = ''; };
+  const andando = m => { $('os-pg-andando').textContent = m; };
+  const valor = centavosDe($('os-pg-valor').value), data = $('os-pg-data').value, forma = $('os-pg-forma').value;
+  const transacao = codigoTransacao($('os-pg-transacao').value);
+  const campo = $('os-pg-arquivo'), arquivo = campo.files && campo.files[0];
+  if (valor === null || valor < 1) return erro('Valor inválido.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return erro('Escolha a data do pagamento.');
+  if (forma !== 'dinheiro') {
+    if (transacao.length < 4) return erro('Informe o código da transação (pelo menos 4 letras ou números).');
+    if (!arquivo) return erro('Anexe o comprovante do ' + (FORMAS[forma] || forma) + '.');
+    if (!anexosLigados()) return erro('O envio de arquivos ainda não foi configurado.');
+  }
+  erro('');
+  const btn = $('os-pg-enviar'); btn.disabled = true;
+  const item = Object.assign({ valorCent: valor, forma: forma, data: data }, marca());
+  const gravar = chave => {
+    if (chave) { item.comprovante = chave; item.transacao = transacao; }
+    andando('lançando o pagamento…');
+    const m = {};
+    m[caminhoOS(o) + 'pagamentos/' + novoId('g')] = item;
+    m[caminhoOS(o) + 'pagoCent'] = (o.pagoCent || 0) + valor;
+    if (chave) m['transacoes/' + transacao] = o.loja + '/' + o.id;
+    return db.ref().update(comHistorico(o, m, 'Pagamento de R$ ' + reais(valor) + ' em ' + (FORMAS[forma] || forma)));
+  };
+  (forma === 'dinheiro' ? Promise.resolve(null) : enviarAnexo(o, 'comprovante_pagamento', arquivo, andando))
+    .then(gravar)
+    .then(() => {
+      andando(''); ['os-pg-valor', 'os-pg-transacao'].forEach(i => { if ($(i)) $(i).value = ''; });
+      if ($('os-pg-arquivo')) $('os-pg-arquivo').value = '';
+      aviso('Pagamento lançado.');
+    })
+    .catch(e => {
+      btn.disabled = false;
+      const msg = ((e && e.message) || '').toUpperCase();
+      erro(msg.indexOf('PERMISSION') >= 0
+        ? 'O banco recusou. O código da transação pode já estar lançado em outra OS, ou a OS mudou enquanto você olhava.'
+        : 'Não deu para lançar: ' + ((e && e.message) || 'erro'));
+    });
+}
+
+function tirarPagamento(chave) {
+  const o = _osAberta, p = (o.pagamentos || {})[chave];
+  if (!p) return;
+  const m = {};
+  m[caminhoOS(o) + 'pagamentos/' + chave] = null;
+  m[caminhoOS(o) + 'pagoCent'] = Math.max(0, (o.pagoCent || 0) - p.valorCent);
+  db.ref().update(comHistorico(o, m, 'Pagamento de R$ ' + reais(p.valorCent) + ' retirado'))
+    .then(() => aviso('Pagamento retirado.'))
+    .catch(e => aviso(mensagemDeGravacao(e)));
+}
+
+function completarSinal(ev) {
+  ev.preventDefault();
+  const o = _osAberta;
+  const erro = m => { $('os-sn-erro').textContent = m; $('os-sn-andando').textContent = ''; };
+  const andando = m => { $('os-sn-andando').textContent = m; };
+  const transacao = codigoTransacao($('os-sn-transacao').value);
+  const campo = $('os-sn-arquivo'), arquivo = campo.files && campo.files[0];
+  if (transacao.length < 4) return erro('Informe o código da transação.');
+  if (!arquivo) return erro('Anexe o comprovante do sinal.');
+  erro('');
+  const btn = $('os-sn-enviar'); btn.disabled = true;
+  enviarAnexo(o, 'comprovante_pagamento', arquivo, andando).then(chave => {
+    andando('ligando ao sinal…');
+    const m = {};
+    m[caminhoOS(o) + 'sinal'] = { valorCent: o.sinal.valorCent, forma: o.sinal.forma, comprovante: chave, transacao: transacao };
+    m['transacoes/' + transacao] = o.loja + '/' + o.id;
+    return db.ref().update(comHistorico(o, m, 'Comprovante do sinal anexado'));
+  }).then(() => { andando(''); aviso('Comprovante do sinal anexado.'); })
+    .catch(e => { btn.disabled = false; erro('Não deu certo: ' + ((e && e.message) || 'erro')); });
+}
+
+function gravarDocVenda(ev) {
+  ev.preventDefault();
+  const o = _osAberta, erro = m => { $('os-doc-erro').textContent = m; };
+  const doc = String($('os-doc').value || '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  if (doc.length < 1) return erro('Escreva o número do DOC.');
+  if (doc === o.docVenda) return erro('');
+  erro('');
+  const m = {};
+  m[caminhoOS(o) + 'docVenda'] = doc;
+  m['docs_venda/' + o.loja + '/' + doc] = o.id;
+  db.ref().update(comHistorico(o, m, 'DOC da venda ' + doc))
+    .then(() => aviso('DOC gravado.'))
+    .catch(e => {
+      const msg = ((e && e.message) || '').toUpperCase();
+      erro(msg.indexOf('PERMISSION') >= 0 ? 'Esse DOC já está em outra OS desta loja.' : mensagemDeGravacao(e));
+    });
+}
+
+function registrarEntrega() {
+  const o = _osAberta, erro = m => { const e = $('os-entrega-erro'); if (e) e.textContent = m; };
+  const pendentes = itensDoFechamento(o).filter(i => !i.ok).filter(i => i.titulo.indexOf('Passo') !== 0);
+  if (pendentes.length) return erro('Falta: ' + pendentes.map(i => i.titulo).join('; ') + '.');
+  erro('');
+  const btn = $('os-entrega'); if (btn) btn.disabled = true;
+  const m = {};
+  m[caminhoOS(o) + 'entrega'] = marca();
+  m[caminhoOS(o) + 'status'] = 'aguardando_assinatura';
+  db.ref().update(comHistorico(o, m, 'Entrega registrada; aguardando assinatura'))
+    .then(() => aviso('Entrega registrada. Falta a folha assinada.'))
+    .catch(e => { if (btn) btn.disabled = false; erro(mensagemDeGravacao(e)); });
+}
+
+function fecharOS(ev) {
+  ev.preventDefault();
+  const o = _osAberta;
+  const erro = m => { $('os-fc-erro').textContent = m; $('os-fc-andando').textContent = ''; };
+  const andando = m => { $('os-fc-andando').textContent = m; };
+  const campo = $('os-fc-arquivo'), arquivo = campo.files && campo.files[0];
+  if (!arquivo) return erro('Anexe a foto da folha assinada.');
+  erro('');
+  const btn = $('os-fc-enviar'); btn.disabled = true;
+  enviarAnexo(o, 'entrega_assinada', arquivo, andando).then(chave => {
+    andando('fechando a OS…');
+    const m = {};
+    m[caminhoOS(o) + 'fechamento'] = Object.assign({ folha: chave }, marca());
+    m[caminhoOS(o) + 'status'] = 'fechada';
+    return db.ref().update(comHistorico(o, m, 'OS fechada com a folha assinada'));
+  }).then(() => { andando(''); aviso('OS fechada.'); })
+    .catch(e => { btn.disabled = false; erro('Não deu para fechar: ' + ((e && e.message) || 'erro')); });
 }
 
 function mensagemDeGravacao(e) {
