@@ -127,3 +127,14 @@ function extensaoDe(mime) {
 function resposta(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
+
+// ── AUTORIZAÇÃO ─────────────────────────────────────────────────────────────
+// Rode esta função uma vez pelo editor (botão Executar) para conceder as duas permissões
+// que o script precisa: falar com o Firebase (UrlFetchApp) e gravar na pasta do Drive.
+// Ela não altera nada: só lê a pasta e faz uma chamada de leitura ao banco.
+function autorizar() {
+  const pasta = DriveApp.getFolderById(PASTA_RAIZ);
+  const r = UrlFetchApp.fetch(BANCO + '/.json?shallow=true', { muteHttpExceptions: true });
+  Logger.log('Pasta: ' + pasta.getName() + ' · banco respondeu ' + r.getResponseCode());
+  return 'ok';
+}

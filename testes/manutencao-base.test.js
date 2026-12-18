@@ -15,9 +15,13 @@ const htmlOriginal = fs.readFileSync(PAGINA, 'utf8');
 // a página já traz a config real do projeto de teste; para os testes, B1 esvazia os valores e os demais usam valores falsos
 const CFG = /(apiKey|authDomain|databaseURL|projectId): '[^']*'/g;
 const htmlOriginal2 = htmlOriginal.replace(CFG, "$1: 'PREENCHER'");
-const htmlConfigurado = htmlOriginal.replace(CFG, "$1: 'teste'");
+let htmlConfigurado = htmlOriginal.replace(CFG, "$1: 'teste'");
 // variante com o Apps Script dos anexos configurado (nos testes o endereço é atendido por um dublê)
-const htmlComAnexos = htmlConfigurado.replace("const ANEXOS_URL = 'PREENCHER'", "const ANEXOS_URL = 'https://script.google.com/macros/s/teste/exec'");
+// o endereço real do Apps Script nunca é chamado nos testes: vira o do dublê, e a variante
+// htmlConfigurado fica sem endereço nenhum, para testar o aviso de "ainda não configurado"
+const ANX = /const ANEXOS_URL = '[^']*'/;
+const htmlComAnexos = htmlConfigurado.replace(ANX, "const ANEXOS_URL = 'https://script.google.com/macros/s/teste/exec'");
+htmlConfigurado = htmlConfigurado.replace(ANX, "const ANEXOS_URL = 'PREENCHER'");
 const PNG2x2 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z8DwnwEJMKEJUMwBAG9IAjkGnDKhAAAAAElFTkSuQmCC', 'base64');
 
 const filtros = process.argv.slice(2);

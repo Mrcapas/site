@@ -14,7 +14,8 @@ const PAGINA = process.env.PAGINA || path.join(__dirname, '..', 'manutencao-test
 const URL = 'https://www.mrcapas.com.br/manutencao-teste/';
 const htmlBase = fs.readFileSync(PAGINA, 'utf8')
   .replace(/(apiKey|authDomain|databaseURL|projectId): '[^']*'/g, "$1: 'teste'")
-  .replace("const ANEXOS_URL = 'PREENCHER'", "const ANEXOS_URL = 'https://script.google.com/macros/s/teste/exec'");
+  // o endereço real do Apps Script nunca é chamado nos testes: vira o do dublê
+  .replace(/const ANEXOS_URL = '[^']*'/, "const ANEXOS_URL = 'https://script.google.com/macros/s/teste/exec'");
 const PNG2x2 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFUlEQVR4nGP8z8DwnwEJMKEJUMwBAG9IAjkGnDKhAAAAAElFTkSuQmCC', 'base64');
 
 const filtros = process.argv.slice(2);
