@@ -16,6 +16,10 @@ if (location.protocol === 'http:' && location.hostname !== 'localhost' && locati
 <style>
 *{box-sizing:border-box}
 /* A folha dos documentos impressos fica fora da tela e só aparece ao imprimir. */
+/* Cartão de uma linha de lista; no celular lê melhor que uma tabela de 4 colunas. */
+.ln{background:#fff;border:1px solid #E3E1DB;border-radius:12px;padding:13px 15px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ln b{font-size:15px}
+.ln .dir{text-align:right;white-space:nowrap}
 #folha{position:absolute;left:-10000px;top:0;width:210mm}
 .fl{width:210mm;min-height:297mm;padding:12mm 14mm;background:#fff;color:#151515;font-family:Inter,system-ui,sans-serif;position:relative;display:flex;flex-direction:column}
 .fl-topo{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid #F26A1B;padding-bottom:10px}
@@ -395,8 +399,11 @@ function abrirApp() {
 
 // O endereço é #aba ou #aba/resto, por exemplo #os/abrir e #os/bac/2026-0016.
 function rotaAtual() { return (location.hash || '').replace('#', '').split('/').filter(Boolean); }
+// telas que existem sem estar no menu: a migração roda uma vez e fica em Acessos
+const FORA_DO_MENU = { migracao: 'admin' };
 function abaDoEndereco() {
   const r = rotaAtual()[0];
+  if (FORA_DO_MENU[r] && EU.perfil === FORA_DO_MENU[r]) return r;
   return abasDoPerfil().some(a => a[0] === r) ? r : abasDoPerfil()[0][0];
 }
 function navegar(destino) {
@@ -411,7 +418,7 @@ function desenharRota() {
   desligarOuvinte();
   $('nav').innerHTML = abasDoPerfil().map(a =>
     '<a class="nav-item" href="#' + a[0] + '" data-aba="' + a[0] + '"' + (a[0] === aba ? ' aria-current="page"' : '') + '>' + esc(a[1]) + '</a>').join('');
-  const desenhar = { os: telaOS, pagamento: telaPagamento, recebimentos: telaRecebimentos, tags: telaTags, acessos: telaAcessos }[aba];
+  const desenhar = { os: telaOS, pagamento: telaPagamento, recebimentos: telaRecebimentos, tags: telaTags, acessos: telaAcessos, migracao: telaMigracao }[aba];
   desenhar(rotaAtual().slice(1));
 }
 
@@ -1749,18 +1756,605 @@ function imprimirDocumento(qual) {
   imprimirFolha(qual === 'entrega' ? folhaEntrega(o, _sensAberta) : folhaOS(o, _sensAberta));
 }
 
+// ── PAGAMENTO DO TÉCNICO (etapa 7) ─────────────────────────────────────────
+// A semana do acerto vai de sábado a sexta, e é identificada pela sexta que a fecha.
+// Uma OS entra na semana em que foi fechada, e só depois de fechada com tudo anexado.
+function sextaDaSemana(ms) {
+  const d = new Date(ms);
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7));
+  return isoDe(d.getTime());
+}
+function sabadoDaSemana(sextaIso) {
+  const d = new Date(sextaIso + 'T12:00:00');
+  d.setDate(d.getDate() - 6);
+  return isoDe(d.getTime());
+}
+function semanaVizinha(sextaIso, passos) {
+  const d = new Date(sextaIso + 'T12:00:00');
+  d.setDate(d.getDate() + 7 * passos);
+  return isoDe(d.getTime());
+}
+const nomeDaSemana = sextaIso => 'sáb ' + dataBr(sabadoDaSemana(sextaIso)) + ' a sex ' + dataBr(sextaIso);
+
+// o que a loja gastou de peça na OS, e o que sobra para dividir meio a meio
+const custoPecasCent = o => Object.keys(o.pecas || {}).reduce((t, k) => t + (o.pecas[k].custoCent || 0), 0)
+  + ((o.migrada && o.migrada.pecasCent) || 0);
+const lucroDivididoCent = o => Math.max(0, valorFinalCent(o) - custoPecasCent(o));
+// metade do que sobrou; quando dá centavo quebrado, o arredondamento fica a favor do técnico
+const valorTecnicoCent = o => Math.round(lucroDivididoCent(o) / 2);
+// só entra no acerto a OS fechada que ainda não foi paga
+const liberadaParaPagamento = o => o.status === 'fechada' && !o.acertoTecnico;
+const chaveDaOS = o => o.loja + '|' + o.id;
+
+// as OS de um técnico, de todas as lojas, numa lista só
+function osDoTecnico(lojas, uid) {
+  return Promise.all(lojas.map(l => db.ref('os/' + l).once('value').then(s2 => ({ loja: l, os: s2.val() || {} })).catch(() => ({ loja: l, os: {} }))))
+    .then(partes => {
+      const todas = [];
+      partes.forEach(p => Object.keys(p.os).forEach(id => {
+        const o = Object.assign({ loja: p.loja, id: id }, p.os[id]);
+        if (o.tecnico && o.tecnico.uid === uid) todas.push(o);
+      }));
+      return todas;
+    });
+}
+
+// os débitos ainda não quitados, do mais antigo para o mais novo
+const debitosEmAberto = mapa => Object.keys(mapa || {})
+  .map(k => Object.assign({ k: k }, mapa[k]))
+  .filter(d => (d.valorCent - (d.abatidoCent || 0)) > 0)
+  .sort((a, b) => a.em - b.em);
+const restanteDoDebito = d => d.valorCent - (d.abatidoCent || 0);
+
+// distribui o que há a pagar entre os débitos em aberto, do mais antigo para o mais novo
+function abaterDebitos(debitos, brutoCent) {
+  let sobra = brutoCent; const abatidos = [];
+  debitos.forEach(d => {
+    const quanto = Math.min(restanteDoDebito(d), sobra);
+    if (quanto > 0) { abatidos.push({ k: d.k, quanto: quanto, debito: d }); sobra -= quanto; }
+  });
+  const total = brutoCent - sobra;
+  const naoCoberto = debitos.reduce((t, d) => t + restanteDoDebito(d), 0) - total;
+  return { abatidos: abatidos, descontadoCent: total, liquidoCent: sobra, sobraCent: Math.max(0, naoCoberto) };
+}
+
 function mensagemDeGravacao(e) {
   const m = ((e && e.message) || '').toUpperCase();
   if (m.indexOf('PERMISSION') >= 0) return 'O banco recusou a gravação. Pode ser que a OS tenha mudado enquanto você olhava: recarregue a página e tente de novo.';
   return 'Não deu certo: ' + ((e && e.message) || 'erro');
 }
 
-function telaPagamento() { telaEmBreve('Pagamento do técnico', 'O pagamento semanal chega numa etapa posterior.'); }
-function telaRecebimentos() { telaEmBreve('Meus recebimentos', 'A tela de recebimentos do técnico chega junto com o pagamento semanal.'); }
+// ── TELA DO ADMIN: PAGAMENTO DO TÉCNICO ────────────────────────────────────
+let _pag = null;
+
+function telaPagamento() {
+  if (EU.perfil !== 'admin') { navegar('os'); return; }
+  if (!_pag) _pag = { uid: '', semana: sextaDaSemana(Date.now()), marcadas: null, fase: 'normal', erro: '' };
+  $('conteudo').innerHTML = '<h1>Pagamento do técnico</h1><div class="card">Carregando…</div>';
+  const naTela = telaAindaAberta();
+  db.ref('usuarios').once('value').then(snap => {
+    if (!naTela()) return;
+    const us = snap.val() || {};
+    const tecnicos = Object.keys(us).filter(u => us[u].perfil === 'tecnico' && us[u].ativo !== false)
+      .map(u => ({ uid: u, nome: us[u].nome })).sort((a, b) => a.nome.localeCompare(b.nome));
+    if (!tecnicos.length) {
+      $('conteudo').innerHTML = '<h1>Pagamento do técnico</h1>' +
+        '<div class="card"><div class="aviso">Nenhum técnico cadastrado. Cadastre em Acessos para poder fazer o acerto.</div></div>';
+      return;
+    }
+    if (!_pag.uid || !tecnicos.some(t => t.uid === _pag.uid)) _pag.uid = tecnicos[0].uid;
+    _pag.tecnicos = tecnicos;
+    carregarAcerto(naTela);
+  }).catch(e => { if (naTela()) $('conteudo').innerHTML = '<div class="card">Não foi possível ler os acessos: ' + esc((e && e.message) || 'erro') + '</div>'; });
+}
+
+function carregarAcerto(naTela) {
+  const uid = _pag.uid;
+  Promise.all([
+    osDoTecnico(idsDasLojas(), uid),
+    db.ref('debitos/' + uid).once('value').then(s2 => s2.val() || {}).catch(() => ({}))
+  ]).then(([os, debitos]) => {
+    if (!naTela()) return;
+    _pag.os = os; _pag.debitos = debitos;
+    if (!_pag.marcadas) _pag.marcadas = {};
+    desenharPagamento();
+  }).catch(e => { if (naTela()) $('conteudo').innerHTML = '<div class="card">Não foi possível montar o acerto: ' + esc((e && e.message) || 'erro') + '</div>'; });
+}
+
+// o que entra nesta semana, o que ainda não liberou e as contas do acerto
+function contasDoAcerto() {
+  const sem = _pag.semana;
+  const liberadas = (_pag.os || []).filter(o => liberadaParaPagamento(o) && sextaDaSemana(o.fechamento.em) === sem)
+    .sort((a, b) => a.fechamento.em - b.fechamento.em);
+  const pendentes = (_pag.os || []).filter(o => emAndamento(o) || (o.status === 'fechada' && o.acertoTecnico && false))
+    .sort((a, b) => (b.criadaEm || 0) - (a.criadaEm || 0));
+  const marcadas = liberadas.filter(o => _pag.marcadas[chaveDaOS(o)] !== false);
+  const brutoCent = marcadas.reduce((t, o) => t + valorTecnicoCent(o), 0);
+  const abertos = debitosEmAberto(_pag.debitos);
+  const conta = abaterDebitos(abertos, brutoCent);
+  return { liberadas: liberadas, pendentes: pendentes, marcadas: marcadas, brutoCent: brutoCent, abertos: abertos, conta: conta };
+}
+
+function desenharPagamento() {
+  const c = contasDoAcerto();
+  const tec = (_pag.tecnicos || []).find(t => t.uid === _pag.uid) || { nome: '' };
+  const naoMarcadas = c.liberadas.length - c.marcadas.length;
+  const linhaOS = o => '<tr><td><input type="checkbox" class="ck" data-pag-os="' + esc(chaveDaOS(o)) + '"' +
+      (_pag.marcadas[chaveDaOS(o)] !== false ? ' checked' : '') + ' aria-label="Pagar ' + esc(o.numero) + '"></td>' +
+    '<td><a href="#os/' + esc(o.loja) + '/' + esc(o.id) + '" data-ir="os/' + esc(o.loja) + '/' + esc(o.id) + '" style="font-weight:600">' + esc(o.numero) + '</a></td>' +
+    '<td>' + esc((o.aparelho || {}).modelo) + '</td>' +
+    '<td class="num">R$ ' + reais(valorFinalCent(o)) + '</td>' +
+    '<td class="num">R$ ' + reais(custoPecasCent(o)) + '</td>' +
+    '<td class="num">R$ ' + reais(lucroDivididoCent(o)) + '</td>' +
+    '<td class="num" style="font-weight:700">R$ ' + reais(valorTecnicoCent(o)) + '</td></tr>';
+
+  let h = '<h1>Pagamento do técnico</h1>' +
+    '<div class="sub">Semana de sábado a sexta. Só entram OS fechadas, com todos os comprovantes.</div>' +
+    '<div class="card"><div class="linha">' +
+      '<div class="campo" style="flex:0 1 240px"><label class="lb" for="pg-tec">Técnico</label>' +
+        '<select class="fi" id="pg-tec">' + (_pag.tecnicos || []).map(t =>
+          '<option value="' + esc(t.uid) + '"' + (t.uid === _pag.uid ? ' selected' : '') + '>' + esc(t.nome) + '</option>').join('') + '</select></div>' +
+      '<div class="campo" style="flex:0 1 320px"><span class="lb">Semana</span>' +
+        '<div class="linha" style="gap:8px;align-items:center">' +
+          '<button class="btn btn-linha btn-peq" type="button" id="pg-ant" aria-label="Semana anterior">‹</button>' +
+          '<div style="flex:1;text-align:center;font-weight:600">' + esc(nomeDaSemana(_pag.semana)) + '</div>' +
+          '<button class="btn btn-linha btn-peq" type="button" id="pg-prox" aria-label="Próxima semana">›</button>' +
+        '</div></div>' +
+    '</div></div>';
+
+  h += '<div class="card"><h2>OS liberadas nesta semana</h2>' +
+    (c.liberadas.length
+      ? '<table class="t"><thead><tr><th scope="col" style="width:44px"><input type="checkbox" class="ck" id="pg-todas"' +
+          (naoMarcadas === 0 ? ' checked' : '') + ' aria-label="Marcar todas"></th>' +
+          '<th scope="col">Nº da OS</th><th scope="col">Aparelho</th><th scope="col" class="num">Valor final</th>' +
+          '<th scope="col" class="num">Peça</th><th scope="col" class="num">Lucro dividido</th><th scope="col" class="num">Técnico 50%</th></tr></thead><tbody>' +
+          c.liberadas.map(linhaOS).join('') +
+          '<tr><td></td><td colspan="5" style="font-weight:700">Marcadas: ' + c.marcadas.length + ' de ' + c.liberadas.length + '</td>' +
+          '<td class="num" style="font-weight:700">R$ ' + reais(c.brutoCent) + '</td></tr>' +
+        '</tbody></table>'
+      : '<p style="margin:0">Nenhuma OS fechada nesta semana para ' + esc(tec.nome) + '.</p>') +
+    '<p class="nota">O técnico recebe metade do que sobra depois da peça. As OS que você não marcar continuam liberadas e aparecem no próximo acerto.</p></div>';
+
+  h += '<div class="card"><h2>Débitos a descontar</h2>' +
+    (c.abertos.length
+      ? '<table class="t"><thead><tr><th scope="col">Quando</th><th scope="col">OS</th><th scope="col">Motivo</th>' +
+          '<th scope="col" class="num">Em aberto</th><th scope="col" class="num">Desconta agora</th></tr></thead><tbody>' +
+          c.abertos.map(d => {
+            const ab = c.conta.abatidos.find(a => a.k === d.k);
+            return '<tr><td class="quando">' + esc(dataHoraBr(d.em)) + '</td>' +
+              '<td>' + (d.numero ? esc(d.numero) : '<span class="nota">—</span>') + '</td>' +
+              '<td>' + esc(d.descricao) + '</td>' +
+              '<td class="num">R$ ' + reais(restanteDoDebito(d)) + '</td>' +
+              '<td class="num" style="color:#B3261E">' + (ab ? '−R$ ' + reais(ab.quanto) : 'R$ 0,00') + '</td></tr>';
+          }).join('') +
+        '</tbody></table>'
+      : '<p style="margin:0">Nenhum débito em aberto.</p>') +
+    '<form class="linha" id="pg-deb-form" autocomplete="off" style="margin-top:16px">' +
+      '<div class="campo"><label class="lb" for="pg-deb-txt">Lançar débito</label>' +
+        '<input class="fi" id="pg-deb-txt" maxlength="200" placeholder="peça não estornada, vale, retorno em garantia…"></div>' +
+      '<div class="campo" style="flex:0 1 150px"><label class="lb" for="pg-deb-val">Valor (R$)</label>' +
+        '<input class="fi" id="pg-deb-val" inputmode="decimal" placeholder="0,00"></div>' +
+      '<div class="campo" style="flex:0 1 180px"><label class="lb" for="pg-deb-os">Nº da OS <small>(se houver)</small></label>' +
+        '<input class="fi" id="pg-deb-os" maxlength="30" placeholder="ARA-2026-0025"></div>' +
+      '<button class="btn btn-linha" type="submit">Lançar</button></form>' +
+    '<p class="erro" id="pg-deb-erro" role="alert"></p>' +
+    '<p class="nota">Os débitos são sempre descontados, mesmo quando só parte da semana é paga. O que não couber fica para o próximo acerto.</p></div>';
+
+  if (c.pendentes.length) {
+    h += '<div class="card"><h2>Ainda não liberadas</h2><table class="t">' +
+      '<thead><tr><th scope="col">Nº da OS</th><th scope="col">Aparelho</th><th scope="col">Situação</th><th scope="col" class="num">Previsão</th></tr></thead><tbody>' +
+      c.pendentes.map(o => '<tr class="clicavel" data-ir="os/' + esc(o.loja) + '/' + esc(o.id) + '">' +
+        '<td style="font-weight:600">' + esc(o.numero) + '</td><td>' + esc((o.aparelho || {}).modelo) + '</td>' +
+        '<td>' + chipStatus(o.status) + '</td>' +
+        '<td class="num" style="color:#5E5E5A">R$ ' + reais(valorTecnicoCent(o)) + '</td></tr>').join('') +
+      '</tbody></table><p class="nota">Só entram no acerto depois que a loja fecha a OS com todos os comprovantes.</p></div>';
+  }
+
+  // o resumo e o botão de pagar
+  const q = c.marcadas.length;
+  h += '<div class="card" style="background:#151515;color:#fff;border-color:#151515">' +
+    '<div style="font-size:13px;color:#D6D4CE">Total a pagar a ' + esc(tec.nome) + '</div>' +
+    '<div style="font-size:32px;font-weight:700;margin:4px 0 0">R$ ' + reais(c.conta.liquidoCent) + '</div>' +
+    '<div style="font-size:13px;color:#D6D4CE;margin-top:10px;padding-top:10px;border-top:1px solid #4A4A47;line-height:1.7">' +
+      'Metade das ' + q + ' OS marcadas: R$ ' + reais(c.brutoCent) + '<br>' +
+      'Débitos descontados: −R$ ' + reais(c.conta.descontadoCent) + '</div>' +
+    (c.conta.sobraCent ? '<div style="font-size:13px;color:#F9A46B;margin-top:8px;font-weight:600">Sobram R$ ' +
+      reais(c.conta.sobraCent) + ' de débito para o próximo acerto.</div>' : '') +
+    '</div>';
+
+  if (_pag.fase === 'aviso') {
+    h += '<div class="card" style="background:#FBE3E1;border-color:#B3261E" role="alertdialog">' +
+      '<h2 style="color:#8E1B12">Você não marcou todas as OS da semana</h2>' +
+      '<p style="margin:0 0 14px">Vão ser pagas ' + q + ' de ' + c.liberadas.length + ', num total de R$ ' + reais(c.conta.liquidoCent) +
+      ' já com os débitos descontados. As outras continuam liberadas e aparecem no próximo acerto.</p>' +
+      '<div class="linha"><button class="btn" type="button" id="pg-confirmar">Sim, pagar só as marcadas</button>' +
+      '<button class="btn btn-linha" type="button" id="pg-voltar">Voltar e revisar</button></div></div>';
+  } else {
+    h += '<div class="card"><h2>Registrar pagamento</h2><form class="linha" id="pg-form" autocomplete="off">' +
+      '<div class="campo" style="flex:0 1 180px"><label class="lb" for="pg-data">Data do pagamento</label>' +
+        '<input class="fi" id="pg-data" type="date" value="' + esc(hojeIso()) + '"></div>' +
+      '<div class="campo" style="flex:0 1 160px"><label class="lb" for="pg-forma">Forma</label>' +
+        '<select class="fi" id="pg-forma">' + Object.keys(FORMAS).map(f =>
+          '<option value="' + f + '"' + (f === 'pix' ? ' selected' : '') + '>' + esc(FORMAS[f]) + '</option>').join('') + '</select></div>' +
+      '<button class="btn" type="submit" id="pg-pagar"' + (q ? '' : ' disabled') + '>Pagar ' + q + ' OS</button></form>' +
+      '<p class="erro" id="pg-erro" role="alert">' + esc(_pag.erro || '') + '</p>' +
+      '<p class="nota">O pagamento fica registrado aqui. O lançamento da saída no financeiro continua sendo feito por você.</p></div>';
+  }
+
+  h += '<div class="card" style="background:#FDEBDD;border-color:#F2B98F"><h2>Para lançar no financeiro</h2>' +
+    '<p style="margin:0 0 10px">O sistema de Manutenção não cria a saída sozinho. Use este resumo:</p>' +
+    '<div style="font-size:15px;line-height:1.7"><b>Pagamento técnico — semana ' + esc(dataBr(sabadoDaSemana(_pag.semana))) +
+    ' a ' + esc(dataBr(_pag.semana)) + '</b><br>R$ ' + reais(c.conta.liquidoCent) + ' · ' + esc(tec.nome) + ' · ' + q + ' OS</div></div>';
+
+  $('conteudo').innerHTML = h;
+  ligarPagamento();
+}
+
+function ligarPagamento() {
+  const redesenha = () => desenharPagamento();
+  const t = $('pg-tec'); if (t) t.addEventListener('change', ev => {
+    _pag.uid = ev.target.value; _pag.marcadas = {}; _pag.fase = 'normal'; _pag.erro = '';
+    telaPagamento();
+  });
+  const ant = $('pg-ant'); if (ant) ant.addEventListener('click', () => {
+    _pag.semana = semanaVizinha(_pag.semana, -1); _pag.marcadas = {}; _pag.fase = 'normal'; redesenha();
+  });
+  const prox = $('pg-prox'); if (prox) prox.addEventListener('click', () => {
+    _pag.semana = semanaVizinha(_pag.semana, 1); _pag.marcadas = {}; _pag.fase = 'normal'; redesenha();
+  });
+  $('conteudo').querySelectorAll('[data-pag-os]').forEach(cx => cx.addEventListener('change', () => {
+    _pag.marcadas[cx.dataset.pagOs] = cx.checked; _pag.fase = 'normal'; redesenha();
+  }));
+  const todas = $('pg-todas'); if (todas) todas.addEventListener('change', () => {
+    contasDoAcerto().liberadas.forEach(o => { _pag.marcadas[chaveDaOS(o)] = todas.checked; });
+    _pag.fase = 'normal'; redesenha();
+  });
+  const f = $('pg-form'); if (f) f.addEventListener('submit', pedirPagamento);
+  const cf = $('pg-confirmar'); if (cf) cf.addEventListener('click', () => gravarPagamento());
+  const vl = $('pg-voltar'); if (vl) vl.addEventListener('click', () => { _pag.fase = 'normal'; redesenha(); });
+  const fd = $('pg-deb-form'); if (fd) fd.addEventListener('submit', lancarDebito);
+}
+
+function pedirPagamento(ev) {
+  ev.preventDefault();
+  const c = contasDoAcerto();
+  if (!c.marcadas.length) return;
+  _pag.data = $('pg-data').value; _pag.forma = $('pg-forma').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(_pag.data)) { _pag.erro = 'Escolha a data do pagamento.'; return desenharPagamento(); }
+  _pag.erro = '';
+  if (c.marcadas.length < c.liberadas.length) { _pag.fase = 'aviso'; return desenharPagamento(); }
+  gravarPagamento();
+}
+
+function gravarPagamento() {
+  const c = contasDoAcerto();
+  if (!c.marcadas.length) return;
+  const tec = (_pag.tecnicos || []).find(t => t.uid === _pag.uid);
+  const acertoId = novoId('ac');
+  const agora = firebase.database.ServerValue.TIMESTAMP;
+  const marca = { em: agora, por: { uid: EU.uid, nome: EU.nome } };
+  const os = {}, debitos = {};
+  c.marcadas.forEach(o => { os[chaveDaOS(o)] = { numero: o.numero, valorCent: valorTecnicoCent(o) }; });
+  c.conta.abatidos.forEach(a => { debitos[a.k] = a.quanto; });
+  const m = {};
+  m['acertos/' + _pag.uid + '/' + acertoId] = Object.assign({
+    tecnico: { uid: _pag.uid, nome: tec.nome }, semanaFim: _pag.semana, data: _pag.data, forma: _pag.forma,
+    brutoCent: c.brutoCent, debitoCent: c.conta.descontadoCent, liquidoCent: c.conta.liquidoCent, os: os
+  }, Object.keys(debitos).length ? { debitos: debitos } : {}, marca);
+  c.marcadas.forEach(o => {
+    m['os/' + o.loja + '/' + o.id + '/acertoTecnico'] = Object.assign({ acerto: acertoId, valorCent: valorTecnicoCent(o) }, marca);
+  });
+  c.conta.abatidos.forEach(a => {
+    m['debitos/' + _pag.uid + '/' + a.k + '/abatidoCent'] = (a.debito.abatidoCent || 0) + a.quanto;
+  });
+  const botao = $('pg-pagar'); if (botao) botao.disabled = true;
+  db.ref().update(m).then(() => {
+    _pag.marcadas = {}; _pag.fase = 'normal'; _pag.erro = '';
+    aviso('Pagamento registrado: R$ ' + reais(c.conta.liquidoCent) + ' para ' + tec.nome + '.');
+    telaPagamento();
+  }).catch(e => {
+    _pag.fase = 'normal'; _pag.erro = mensagemDeGravacao(e); desenharPagamento();
+  });
+}
+
+function lancarDebito(ev) {
+  ev.preventDefault();
+  const erro = m => { $('pg-deb-erro').textContent = m; };
+  const texto = $('pg-deb-txt').value.trim(), valor = centavosDe($('pg-deb-val').value);
+  const numero = $('pg-deb-os').value.trim().toUpperCase();
+  if (texto.length < 3) return erro('Escreva o motivo do débito.');
+  if (valor === null || valor < 1) return erro('Valor inválido.');
+  erro('');
+  const tec = (_pag.tecnicos || []).find(t => t.uid === _pag.uid);
+  const item = Object.assign({
+    tecnico: { uid: _pag.uid, nome: tec.nome }, descricao: texto, valorCent: valor, abatidoCent: 0,
+    em: firebase.database.ServerValue.TIMESTAMP, por: { uid: EU.uid, nome: EU.nome }
+  }, numero ? { numero: numero } : {});
+  db.ref('debitos/' + _pag.uid + '/' + novoId('d')).set(item)
+    .then(() => { aviso('Débito lançado.'); telaPagamento(); })
+    .catch(e => erro(mensagemDeGravacao(e)));
+}
+// ── TELA DO TÉCNICO: MEUS RECEBIMENTOS ─────────────────────────────────────
+let _rec = null;
+
+function telaRecebimentos() {
+  if (EU.perfil !== 'tecnico' && EU.perfil !== 'admin') { navegar('os'); return; }
+  if (!_rec) _rec = { aba: 'semana', semana: sextaDaSemana(Date.now()) };
+  $('conteudo').innerHTML = '<h1>Meus recebimentos</h1><div class="card">Carregando…</div>';
+  const naTela = telaAindaAberta();
+  Promise.all([
+    osDoTecnico(idsDasLojas(), EU.uid),
+    db.ref('debitos/' + EU.uid).once('value').then(s2 => s2.val() || {}).catch(() => ({})),
+    db.ref('acertos/' + EU.uid).once('value').then(s2 => s2.val() || {}).catch(() => ({}))
+  ]).then(([os, debitos, acertos]) => {
+    if (!naTela()) return;
+    _rec.os = os; _rec.debitos = debitos; _rec.acertos = acertos;
+    desenharRecebimentos();
+  }).catch(e => { if (naTela()) $('conteudo').innerHTML = '<div class="card">Não foi possível montar os recebimentos: ' + esc((e && e.message) || 'erro') + '</div>'; });
+}
+
+function desenharRecebimentos() {
+  const sem = _rec.semana;
+  const liberadas = (_rec.os || []).filter(o => liberadaParaPagamento(o) && sextaDaSemana(o.fechamento.em) === sem)
+    .sort((a, b) => a.fechamento.em - b.fechamento.em);
+  const pendentes = (_rec.os || []).filter(o => emAndamento(o)).sort((a, b) => (b.criadaEm || 0) - (a.criadaEm || 0));
+  const bruto = liberadas.reduce((t, o) => t + valorTecnicoCent(o), 0);
+  const abertos = debitosEmAberto(_rec.debitos);
+  const conta = abaterDebitos(abertos, bruto);
+  const acertos = Object.keys(_rec.acertos || {}).map(k => Object.assign({ k: k }, _rec.acertos[k]))
+    .sort((a, b) => (b.em || 0) - (a.em || 0));
+
+  let h = '<h1>Meus recebimentos</h1>' +
+    '<div class="abas" role="tablist">' +
+      ['semana', 'pagas'].map(a => '<button type="button" role="tab" data-aba-rec="' + a + '"' +
+        (_rec.aba === a ? ' aria-current="page"' : '') + '>' + (a === 'semana' ? 'Semana' : 'Pagas') + '</button>').join('') +
+    '</div>';
+
+  if (_rec.aba === 'semana') {
+    h += '<div class="card"><div class="linha" style="gap:8px;align-items:center">' +
+        '<button class="btn btn-linha btn-peq" type="button" id="rec-ant" aria-label="Semana anterior">‹</button>' +
+        '<div style="flex:1;text-align:center;font-weight:600">' + esc(nomeDaSemana(sem)) + '</div>' +
+        '<button class="btn btn-linha btn-peq" type="button" id="rec-prox" aria-label="Próxima semana">›</button>' +
+      '</div></div>' +
+      '<div class="card" style="background:#151515;color:#fff;border-color:#151515">' +
+        '<div style="font-size:13px;color:#D6D4CE">Você vai receber (liberado)</div>' +
+        '<div style="font-size:30px;font-weight:700;margin:4px 0 2px">R$ ' + reais(conta.liquidoCent) + '</div>' +
+        '<div style="font-size:13px;color:#D6D4CE">R$ ' + reais(bruto) + ' de ' + liberadas.length + ' OS liberadas' +
+        (conta.descontadoCent ? ' menos R$ ' + reais(conta.descontadoCent) + ' de débitos' : '') + '</div>' +
+        (conta.sobraCent ? '<div style="font-size:13px;color:#F9A46B;margin-top:8px;font-weight:600">Sobram R$ ' +
+          reais(conta.sobraCent) + ' de débito para a semana seguinte.</div>' : '') +
+      '</div>';
+
+    h += '<div class="card"><h2>Liberadas para pagamento</h2>' +
+      (liberadas.length
+        ? liberadas.map(o => '<div class="ln clicavel" data-ir="os/' + esc(o.loja) + '/' + esc(o.id) + '">' +
+            '<div><b>' + esc(o.numero) + '</b>' +
+              '<div style="margin:3px 0">' + esc((o.aparelho || {}).modelo) + '</div>' +
+              '<div class="nota">R$ ' + reais(valorFinalCent(o)) + ' − peça R$ ' + reais(custoPecasCent(o)) +
+                ' = R$ ' + reais(lucroDivididoCent(o)) + ', meio a meio</div></div>' +
+            '<div class="dir"><div style="font-size:17px;font-weight:700">R$ ' + reais(valorTecnicoCent(o)) + '</div>' +
+              '<span class="chip ok" style="margin-top:6px">Liberado</span></div></div>').join('')
+        : '<p style="margin:0">Nenhuma OS fechada nesta semana.</p>') + '</div>';
+
+    if (abertos.length) {
+      h += '<div class="card"><h2>Débitos descontados</h2>' +
+        abertos.map(d => '<div class="ln">' +
+          '<div><b>' + (d.numero ? esc(d.numero) : 'Sem OS') + '</b>' +
+            '<div style="margin:3px 0">' + esc(d.descricao) + '</div>' +
+            '<div class="nota">lançado em ' + esc(dataHoraBr(d.em)) + '</div></div>' +
+          '<div class="dir" style="font-size:17px;font-weight:700;color:#B3261E">−R$ ' + reais(restanteDoDebito(d)) + '</div></div>').join('') +
+        '<p class="nota">Se os débitos passarem do que você tem a receber, o que sobrar é descontado na semana seguinte.</p></div>';
+    }
+
+    if (pendentes.length) {
+      h += '<div class="card"><h2>Ainda não liberadas</h2>' +
+        pendentes.map(o => '<div class="ln clicavel" data-ir="os/' + esc(o.loja) + '/' + esc(o.id) + '">' +
+          '<div><b>' + esc(o.numero) + '</b>' +
+            '<div style="margin:3px 0">' + esc((o.aparelho || {}).modelo) + '</div>' +
+            '<div>' + chipStatus(o.status) + '</div></div>' +
+          '<div class="dir" style="font-size:17px;font-weight:700;color:#5E5E5A">R$ ' + reais(valorTecnicoCent(o)) + '</div></div>').join('') +
+        '<p class="nota">O valor só entra no pagamento depois que a loja fecha a OS com todos os comprovantes. Os valores em cinza são uma previsão.</p></div>';
+    }
+  } else {
+    const total3 = acertos.slice(0, 3).reduce((t, a) => t + (a.liquidoCent || 0), 0);
+    h += '<div class="card"><div style="font-size:13px;color:#5E5E5A">Recebido nos últimos 3 acertos</div>' +
+      '<div style="font-size:26px;font-weight:700;margin-top:2px">R$ ' + reais(total3) + '</div></div>' +
+      '<div class="card"><h2>Semanas pagas</h2>' +
+      (acertos.length
+        ? acertos.map(a => '<div class="ln">' +
+            '<div><b>' + esc(nomeDaSemana(a.semanaFim)) + '</b>' +
+              '<div class="nota" style="margin-top:4px">' + Object.keys(a.os || {}).length + ' OS · pago em ' +
+              esc(dataBr(a.data)) + ' por ' + esc(FORMAS[a.forma] || a.forma) + '</div></div>' +
+            '<div class="dir"><div style="font-size:17px;font-weight:700">R$ ' + reais(a.liquidoCent) + '</div>' +
+            (a.debitoCent ? '<div class="nota">R$ ' + reais(a.brutoCent) + ' − R$ ' + reais(a.debitoCent) + '</div>' : '') +
+            '</div></div>').join('')
+        : '<p style="margin:0">Nenhum acerto pago ainda.</p>') +
+      '<p class="nota">Quando a loja paga só parte da semana, as OS não pagas aparecem no acerto seguinte.</p></div>';
+  }
+
+  $('conteudo').innerHTML = h;
+  $('conteudo').querySelectorAll('[data-aba-rec]').forEach(b => b.addEventListener('click', () => {
+    _rec.aba = b.dataset.abaRec; desenharRecebimentos();
+  }));
+  const ant = $('rec-ant'); if (ant) ant.addEventListener('click', () => { _rec.semana = semanaVizinha(_rec.semana, -1); desenharRecebimentos(); });
+  const prox = $('rec-prox'); if (prox) prox.addEventListener('click', () => { _rec.semana = semanaVizinha(_rec.semana, 1); desenharRecebimentos(); });
+}
+
+// ── MIGRAÇÃO DOS SERVIÇOS ANTIGOS (etapa 8) ────────────────────────────────
+// Recebe os serviços do controle antigo em JSON e cria uma OS de histórico para cada um:
+// fechada, marcada como migrada, sem anexos nem DOC da venda. É o admin quem roda, uma vez.
+let _mig = { linhas: null, erro: '', andando: '', pronto: null };
+
+function telaMigracao() {
+  if (EU.perfil !== 'admin') { navegar('os'); return; }
+  if (!_mig.tecnicos) {
+    const naTela = telaAindaAberta();
+    $('conteudo').innerHTML = '<h1>Migração dos serviços antigos</h1><div class="card">Carregando…</div>';
+    db.ref('usuarios').once('value').then(snap => {
+      if (!naTela()) return;
+      const us = snap.val() || {};
+      _mig.tecnicos = Object.keys(us).filter(u => us[u].perfil === 'tecnico')
+        .map(u => ({ uid: u, nome: us[u].nome })).sort((a, b) => a.nome.localeCompare(b.nome));
+      telaMigracao();
+    }).catch(() => { _mig.tecnicos = []; telaMigracao(); });
+    return;
+  }
+  $('conteudo').innerHTML =
+    '<h1>Migração dos serviços antigos</h1>' +
+    '<div class="sub">Cria uma OS de histórico para cada serviço do controle antigo. Rode uma vez só.</div>' +
+    (_mig.pronto
+      ? '<div class="card" style="background:#E1F3E4;border-color:#1E5B2D"><h2 style="color:#1E5B2D">Migração feita</h2>' +
+        '<p style="margin:0">' + esc(_mig.pronto) + '</p></div>'
+      : '') +
+    '<div class="card"><h2>1. Colar os serviços</h2>' +
+      '<p style="margin:0 0 10px">Cole aqui o JSON com os serviços. Cada item precisa de: <code>loja</code> (bac, ara ou opn), ' +
+      '<code>cliente</code>, <code>aparelho</code>, <code>servico</code>, <code>entrada</code> e <code>conclusao</code> ' +
+      '(datas AAAA-MM-DD), <code>valorCent</code>, <code>pecaCent</code>, <code>pago</code> (true ou false) e ' +
+      '<code>origem</code> (financeiro ou planilha).</p>' +
+      '<textarea class="fi" id="mig-json" style="min-height:150px;font-family:ui-monospace,monospace;font-size:13px" ' +
+        'placeholder=\'[{"loja":"ara","cliente":"Fulano","aparelho":"Moto G23", …}]\'></textarea>' +
+      '<div class="linha" style="margin-top:12px">' +
+        '<div class="campo" style="flex:0 1 260px"><label class="lb" for="mig-tec">Técnico destes serviços</label>' +
+          (_mig.tecnicos.length
+            ? '<select class="fi" id="mig-tec">' + _mig.tecnicos.map(t =>
+                '<option value="' + esc(t.uid) + '"' + (t.uid === _mig.tecUid ? ' selected' : '') + '>' + esc(t.nome) + '</option>').join('') + '</select>'
+            : '<div class="fi" style="display:flex;align-items:center;color:#8E1B12">nenhum técnico cadastrado</div>') +
+        '</div>' +
+        '<button class="btn btn-linha" type="button" id="mig-conferir">Conferir</button></div>' +
+      '<p class="erro" id="mig-erro" role="alert">' + esc(_mig.erro) + '</p></div>' +
+    '<div id="mig-previa"></div>';
+  $('mig-conferir').addEventListener('click', conferirMigracao);
+  if (_mig.linhas) desenharPreviaMigracao();
+}
+
+// lê o JSON colado e diz, antes de gravar, exatamente o que vai entrar
+function conferirMigracao() {
+  const erro = m => { _mig.erro = m; $('mig-erro').textContent = m; $('mig-previa').innerHTML = ''; _mig.linhas = null; };
+  let dados;
+  try { dados = JSON.parse($('mig-json').value); } catch (e) { return erro('O texto colado não é um JSON válido.'); }
+  if (!Array.isArray(dados) || !dados.length) return erro('Esperava uma lista de serviços.');
+  const problemas = [];
+  const linhas = dados.map((d, i) => {
+    const onde = 'item ' + (i + 1);
+    if (!LOJAS[d.loja]) problemas.push(onde + ': loja desconhecida (' + d.loja + ')');
+    ['cliente', 'aparelho', 'servico'].forEach(c => {
+      if (!d[c] || String(d[c]).trim().length < 2) problemas.push(onde + ': falta ' + c);
+    });
+    ['entrada', 'conclusao'].forEach(c => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d[c] || '')) problemas.push(onde + ': ' + c + ' fora do formato AAAA-MM-DD');
+    });
+    if (typeof d.valorCent !== 'number' || d.valorCent < 0) problemas.push(onde + ': valorCent inválido');
+    if (typeof d.pecaCent !== 'number' || d.pecaCent < 0) problemas.push(onde + ': pecaCent inválido');
+    if (d.origem !== 'financeiro' && d.origem !== 'planilha') problemas.push(onde + ': origem precisa ser financeiro ou planilha');
+    return d;
+  });
+  if (problemas.length) return erro(problemas.slice(0, 6).join(' · ') + (problemas.length > 6 ? ' · e mais ' + (problemas.length - 6) : ''));
+  if (!_mig.tecnicos.length) return erro('Cadastre o técnico em Acessos antes de migrar.');
+  _mig.tecUid = $('mig-tec').value;
+  _mig.erro = ''; _mig.linhas = linhas;
+  telaMigracao();
+}
+
+function desenharPreviaMigracao() {
+  const ls = _mig.linhas;
+  const porLoja = {};
+  ls.forEach(d => { porLoja[d.loja] = (porLoja[d.loja] || 0) + 1; });
+  const soma = f => ls.reduce((t, d) => t + f(d), 0);
+  const pagas = ls.filter(d => d.pago).length;
+  const tecnico = soma(d => Math.round(Math.max(0, d.valorCent - d.pecaCent) / 2));
+  const aPagar = ls.filter(d => !d.pago).reduce((t, d) => t + Math.round(Math.max(0, d.valorCent - d.pecaCent) / 2), 0);
+  const item = (rot, val) => '<div><dt>' + esc(rot) + '</dt><dd>' + esc(val) + '</dd></div>';
+  $('mig-previa').innerHTML =
+    '<div class="card"><h2>2. Conferir antes de gravar</h2><dl class="dados">' +
+      item('Serviços', String(ls.length)) +
+      item('Por loja', Object.keys(porLoja).map(l => LOJAS[l] + ': ' + porLoja[l]).join(' · ')) +
+      item('Valor dos serviços', 'R$ ' + reais(soma(d => d.valorCent))) +
+      item('Custo das peças', 'R$ ' + reais(soma(d => d.pecaCent))) +
+      item('Metade do técnico', 'R$ ' + reais(tecnico)) +
+      item('Técnico', ((_mig.tecnicos || []).find(t => t.uid === _mig.tecUid) || {}).nome || '—') +
+      item('Já pagas ao técnico', pagas + ' de ' + ls.length) +
+      item('Vai entrar no próximo acerto', 'R$ ' + reais(aPagar)) +
+    '</dl>' +
+    '<div class="aviso" style="margin-top:14px">As OS entram <b>fechadas e marcadas como migradas</b>, sem anexos, sem DOC da venda e sem CPF do cliente. ' +
+    'As marcadas como já pagas recebem um carimbo de acerto antigo e não entram no pagamento do técnico.</div>' +
+    '<div class="linha" style="margin-top:14px"><button class="btn" type="button" id="mig-gravar">Gravar ' + ls.length + ' OS de histórico</button></div>' +
+    '<p class="nota" id="mig-andando">' + esc(_mig.andando) + '</p>' +
+    '<p class="erro" id="mig-erro2" role="alert"></p></div>';
+  $('mig-gravar').addEventListener('click', gravarMigracao);
+}
+
+const TAG_MIGRADA = 'migrado';
+
+// grava uma OS por vez, em ordem, para o número de cada loja sair certinho
+function gravarMigracao() {
+  const ls = _mig.linhas.slice();
+  const botao = $('mig-gravar'); botao.disabled = true;
+  const andando = m => { _mig.andando = m; const el = $('mig-andando'); if (el) el.textContent = m; };
+  const erro = m => { const el = $('mig-erro2'); if (el) el.textContent = m; botao.disabled = false; };
+  // a tag precisa existir para as OS poderem apontar para ela
+  db.ref('tags/' + TAG_MIGRADA).once('value')
+    .then(sn => sn.val() ? null : db.ref('tags/' + TAG_MIGRADA).set({ nome: 'Serviço migrado', exigePeca: false, ativo: true }))
+    .then(() => {
+      let feitas = 0;
+      const proxima = () => {
+        if (!ls.length) {
+          _mig.pronto = feitas + ' OS de histórico criadas.';
+          _mig.linhas = null; _mig.andando = '';
+          aviso('Migração feita: ' + feitas + ' OS.');
+          return telaMigracao();
+        }
+        const d = ls.shift();
+        andando('gravando ' + (feitas + 1) + ' de ' + (feitas + 1 + ls.length) + '…');
+        return gravarUmaMigrada(d).then(() => { feitas++; return proxima(); });
+      };
+      return proxima();
+    })
+    .catch(e => erro('Parou no meio: ' + ((e && e.message) || 'erro') + '. As OS já gravadas continuam lá; tire da lista as que entraram antes de tentar de novo.'));
+}
+
+function gravarUmaMigrada(d) {
+  const ano = +d.conclusao.slice(0, 4);
+  return proximoNumero(d.loja, ano).then(seq => {
+    const id = ano + '-' + String(seq).padStart(4, '0');
+    const sigla = { bac: 'BAC', ara: 'ARA', opn: 'OPN' }[d.loja];
+    const emEntrada = new Date(d.entrada + 'T12:00:00').getTime();
+    const emConclusao = new Date(d.conclusao + 'T12:00:00').getTime();
+    const agora = firebase.database.ServerValue.TIMESTAMP;
+    const eu = { uid: EU.uid, nome: EU.nome };
+    const escolhido = (_mig.tecnicos || []).find(t => t.uid === _mig.tecUid);
+    const tecnico = d.tecnico || (escolhido ? { uid: escolhido.uid, nome: escolhido.nome } : null);
+    const valorTec = Math.round(Math.max(0, d.valorCent - d.pecaCent) / 2);
+    const os = {
+      numero: sigla + '-' + id, seq: seq, ano: ano, loja: d.loja, status: 'fechada',
+      criadaEm: emEntrada, criadaPor: eu,
+      cliente: { nome: String(d.cliente).slice(0, 80), telefone: String(d.telefone || '').slice(0, 20) },
+      aparelho: { modelo: String(d.aparelho).slice(0, 60), defeito: String(d.servico).slice(0, 300),
+                  estado: 'Serviço migrado do controle antigo; o estado de entrada não foi registrado na época.' },
+      tags: { [TAG_MIGRADA]: true },
+      orcamentoCent: d.valorCent, prazo: d.conclusao,
+      valorFinalCent: d.valorCent, pagoCent: d.valorCent,
+      servicoFeito: { texto: String(d.servico).slice(0, 1000), em: emConclusao, por: tecnico || eu },
+      entrega: { em: emConclusao, por: eu },
+      fechamento: { em: emConclusao, por: eu },
+      migrada: Object.assign({ origem: d.origem, em: agora, por: eu },
+        d.pecaCent ? { pecasCent: d.pecaCent } : {},
+        d.observacao ? { observacao: String(d.observacao).slice(0, 500) } : {})
+    };
+    if (tecnico) os.tecnico = { uid: tecnico.uid, nome: tecnico.nome };
+    if (d.pago && tecnico) {
+      os.acertoTecnico = { acerto: 'migrado-' + (d.sextaAcerto || d.conclusao), valorCent: valorTec, em: agora, por: eu };
+    }
+    return db.ref('os/' + d.loja + '/' + id).set(os);
+  });
+}
 
 function telaAcessos() {
   $('conteudo').innerHTML =
     '<h1>Acessos</h1><div class="sub">Quem pode entrar no sistema. O admin cria os acessos e define a senha inicial; cada um troca a sua depois em “Minha senha”.</div>' +
+    '<div class="card"><h2>Serviços antigos</h2>' +
+      '<p style="margin:0 0 12px">Trazer para cá os serviços que estavam no controle antigo, como OS de histórico. É uma operação de uma vez só.</p>' +
+      '<button class="btn btn-linha" type="button" data-ir="migracao">Migrar serviços antigos</button></div>' +
     '<div class="card"><h2>Novo acesso</h2><form class="linha" id="ac-form" autocomplete="off">' +
     '<div class="campo"><label class="lb" for="ac-nome">Nome</label><input class="fi" id="ac-nome" maxlength="60"></div>' +
     '<div class="campo"><label class="lb" for="ac-user">Usuário</label><input class="fi" id="ac-user" maxlength="30" autocapitalize="none" spellcheck="false"></div>' +

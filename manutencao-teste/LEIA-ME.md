@@ -1,12 +1,12 @@
-# Manutenção Mr. Capas — ambiente de teste (Etapas 1 a 6)
+# Manutenção Mr. Capas — ambiente de teste (Etapas 1 a 8)
 
 Esta pasta é o **sistema novo de Manutenção**, separado do financeiro. O que já funciona:
 login por usuário e senha, três perfis (Admin, Vendedor, Técnico), cadastro das **tags de serviço**,
 criação de acessos pelo admin, a **abertura da OS** com numeração por loja e o **andamento**: o técnico assume,
 põe em reparo e descreve o serviço; orçamentos sucessivos, observações e histórico; os **anexos** no Google
 Drive; e o **fechamento**: peças com comprovante, pagamentos do cliente, DOC da venda e a entrega em dois
-passos; e os **documentos impressos** que o cliente assina. O pagamento semanal do técnico e a migração
-dos serviços de hoje vêm a seguir.
+passos; os **documentos impressos** que o cliente assina; e o **acerto semanal do técnico**; e a **migração** dos
+serviços do controle antigo. Falta publicar.
 
 Nada daqui vai para `/manutencao/` (produção) sem o dono pedir. Enquanto isso, tudo roda só em
 `/manutencao-teste/`, com um banco Firebase **de teste, novo e vazio**. Não use dados reais de clientes nele.
@@ -171,6 +171,46 @@ O prazo de garantia é a constante `GARANTIA_DIAS`, hoje em 90 dias — o mínim
 Consumidor manda para serviço durável. **O texto das declarações e da garantia ainda precisa passar pela
 ESCAP ou por um advogado**: eu não sou advogado e o que está aí é um ponto de partida.
 
+## Acerto semanal do técnico
+
+A semana vai de **sábado a sexta** e é identificada pela sexta que a fecha. Uma OS entra na semana em que foi
+**fechada**, e só depois de fechada com todos os comprovantes. O técnico recebe **metade de (valor final −
+peças)**; quando o centavo não divide certo, o arredondamento fica a favor dele.
+
+- **Admin → Pagamento do técnico**: escolhe o técnico e a semana, vê as OS liberadas com a conta aberta
+  (valor, peça, lucro dividido, metade), marca as que vai pagar, confere os débitos e registra o pagamento
+  com data e forma. Pagar só parte da semana pede confirmação; as não marcadas continuam liberadas e
+  aparecem no acerto seguinte. No fim, um resumo pronto para você lançar a saída no financeiro — o sistema
+  de Manutenção **não cria a saída sozinho**.
+- **Técnico → Meus recebimentos**: o que vai receber na semana, as OS liberadas com a conta de cada uma, os
+  débitos a descontar, a previsão das que ainda não fecharam e, na aba *Pagas*, os acertos já feitos.
+
+**Débitos** são lançados pelo admin na própria tela, com motivo, valor e, se houver, o número da OS — é como
+entram a peça não estornada de uma OS sem conserto e a peça nova de um retorno em garantia. Eles são sempre
+descontados, mesmo quando só parte da semana é paga, do mais antigo para o mais novo; o que não couber fica
+para o acerto seguinte.
+
+Ao pagar, tudo vai numa gravação só: o acerto em `acertos/<técnico>`, o carimbo `acertoTecnico` em cada OS e
+o abatimento de cada débito. O acerto não pode ser alterado nem apagado depois, e uma OS carimbada não entra
+noutro acerto. É esse carimbo que fecha a reabertura da OS pelo admin.
+
+## Migração dos serviços antigos
+
+Em *Acessos* → **Migrar serviços antigos** (ou direto em `#migracao`; fica fora do menu porque roda uma vez
+só). O admin cola a lista em JSON, escolhe o técnico, confere a prévia e grava. Cada serviço vira uma **OS de
+histórico**: nasce fechada, marcada no nó `migrada`, sem anexo, sem DOC da venda e sem CPF do cliente. O custo
+da peça fica em `migrada.pecasCent`, porque não há comprovante para apontar, e entra normalmente na conta do
+técnico. As marcadas como já pagas recebem um carimbo `acertoTecnico` começando por `migrado-` e por isso não
+aparecem no acerto; as pendentes entram no próximo acerto como qualquer outra.
+
+Cada item do JSON precisa de: `loja` (bac, ara ou opn), `cliente`, `aparelho`, `servico`, `entrada` e
+`conclusao` (AAAA-MM-DD), `valorCent`, `pecaCent`, `pago` (true/false) e `origem` (financeiro ou planilha).
+Opcionais: `telefone`, `sextaAcerto` e `observacao`. A tela recusa a lista inteira se qualquer item estiver
+fora do formato, e diz qual.
+
+A numeração sai do mesmo contador das OS normais, uma por vez, então os números ficam em sequência por loja
+e as OS novas continuam de onde a migração parou.
+
 ## Limites desta etapa (de propósito)
 
 - Não dá para apagar um acesso pelo sistema, só desativar (o histórico da pessoa fica nas OS).
@@ -201,8 +241,16 @@ ESCAP ou por um advogado**: eu não sou advogado e o que está aí é um ponto d
   compartilhar, de onde dá para salvar em PDF ou mandar para a impressora.
 - A senha de desbloqueio continua fora do sistema: o cliente escreve ou desenha no papel, e nada disso é
   guardado no banco.
-- A trava da reabertura olha o campo `acertoTecnico` da OS, que **ainda não existe**: ele será gravado pela
-  etapa do pagamento semanal. Até lá nenhuma OS tem esse campo, e toda OS fechada pode ser reaberta pelo admin;
-  quando o pagamento semanal entrar, a trava passa a valer sozinha.
+- O pagamento não gera a saída no financeiro: isso continua sendo lançado à mão, com o resumo que a tela mostra.
+- Corrigir um acerto pago não dá: o acerto é definitivo. Um erro se acerta com um débito (ou com uma OS a mais)
+  no acerto seguinte.
+- O histórico da OS não registra o pagamento, porque a OS fechada está travada para escrita. Quem guarda isso é
+  o `acertoTecnico` da OS e o próprio acerto.
+- "Retorno em garantia" ainda não é um estado da OS: por ora ele entra como um débito com o número da OS no
+  motivo.
+- A migração não tem desfazer. Se precisar refazer, apague as OS migradas pelo console do Firebase antes de
+  rodar de novo — senão elas entram duas vezes, com números diferentes.
+- A OS de histórico não tem estado de entrada, defeito separado do serviço, nem comprovante nenhum: o que o
+  controle antigo guardava era só cliente, aparelho, serviço, valor e peça.
 - Reabrir não apaga nada do que já foi registrado: anexos, orçamentos, observações e histórico ficam. O DOC
   da venda volta a ser editável, e o número antigo continua reservado naquela loja.

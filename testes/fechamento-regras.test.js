@@ -208,8 +208,14 @@ varios('reabrir sem desfazer o fechamento não passa', false, fechada,
   { [OS + 'status']: 'pronto', [OS + 'entrega']: null }, U('adm'));
 varios('o admin não reabre direto para Em reparo', false, fechada,
   { [OS + 'status']: 'em_reparo', [OS + 'entrega']: null, [OS + 'fechamento']: null }, U('adm'));
-um('ninguém grava o acerto do técnico por enquanto', false, fechada,
+um('o admin grava o acerto do técnico numa OS fechada', true, fechada,
+  { path: OS + 'acertoTecnico', novo: { acerto: 'ac-2026-01', valorCent: 7000, em: AGORA, por: por('adm') }, auth: U('adm') });
+um('o acerto do técnico não aceita campo fora do formato', false, fechada,
   { path: OS + 'acertoTecnico', novo: { semana: '2026-W51', em: AGORA, por: por('adm') }, auth: U('adm') });
+um('o vendedor não grava o acerto do técnico', false, fechada,
+  { path: OS + 'acertoTecnico', novo: { acerto: 'ac-2026-01', valorCent: 7000, em: AGORA, por: por('ven') }, auth: U('ven') });
+um('OS que não está fechada não recebe acerto', false, prontaParaEntregar(),
+  { path: OS + 'acertoTecnico', novo: { acerto: 'ac-2026-01', valorCent: 7000, em: AGORA, por: por('adm') }, auth: U('adm') });
 // depois de reaberta, a OS volta a aceitar correção
 const reaberta = base({ status: 'pronto', valorFinalCent: 20000, pagoCent: 15000, docVenda: 'A1234',
   pecas: { p1: peca('x1') }, pagamentos: { g1: pagto() } });
