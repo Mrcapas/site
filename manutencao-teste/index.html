@@ -15,6 +15,39 @@ if (location.protocol === 'http:' && location.hostname !== 'localhost' && locati
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
+/* A folha dos documentos impressos fica fora da tela e só aparece ao imprimir. */
+#folha{position:absolute;left:-10000px;top:0;width:210mm}
+.fl{width:210mm;min-height:297mm;padding:12mm 14mm;background:#fff;color:#151515;font-family:Inter,system-ui,sans-serif;position:relative;display:flex;flex-direction:column}
+.fl-topo{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid #F26A1B;padding-bottom:10px}
+.fl-marca{display:flex;align-items:center;gap:12px}
+.fl-logo{width:42px;height:42px;border-radius:9px;background:#F26A1B;color:#151515;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:17px}
+.fl-sec{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-bottom:2px solid #151515;padding-bottom:4px;margin:14px 0 8px}
+.fl-g{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:12.5px;line-height:1.4}
+.fl-g>div{flex:1 1 150px}
+.fl-g span{display:block;font-size:11.5px;color:#4A4A46}
+.fl-cx{font-size:12.5px;line-height:1.45;border:1px solid #767676;border-radius:4px;padding:8px 10px}
+.fl-d{margin:0;padding-left:18px;font-size:11.5px;line-height:1.45}
+.fl-d li{margin-bottom:4px}
+.fl-t{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;border:1px solid #151515}
+.fl-t th,.fl-t td{padding:6px 10px;border-bottom:1px solid #767676;text-align:left}
+.fl-t th{font-size:11.5px;font-weight:700;background:#F1EFEA}
+.fl-t tbody tr:last-child td{border-bottom:0}
+.fl-pe{margin-top:auto;padding-top:14px}
+.fl-ass{display:flex;gap:28px;margin-bottom:10px}
+.fl-ass>div{flex:1;border-top:1.5px solid #151515;padding-top:5px;font-size:12px}
+.fl-ass small{display:block;color:#4A4A46;font-weight:400}
+.fl-rod{font-size:11px;color:#4A4A46;line-height:1.4;border-top:1px solid #767676;padding-top:6px}
+.fl-pontos{position:relative;flex:none;width:84px;height:84px;border:1px dashed #767676;border-radius:4px}
+.fl-pontos i{position:absolute;width:7px;height:7px;border-radius:50%;background:#151515}
+@media print{
+  html,body{background:#fff}
+  body>*:not(#folha){display:none!important}
+  #folha{position:static;left:auto;width:auto}
+  .fl{page-break-after:always;min-height:0;height:auto}
+  .fl:last-child{page-break-after:auto}
+  @page{size:A4;margin:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 body{margin:0;background:#F6F5F2;color:#151515;font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.45}
 [hidden]{display:none!important}
 a{color:inherit}
@@ -170,6 +203,8 @@ textarea.fi{min-height:84px;resize:vertical;font:inherit}
     <div class="quem"><span id="quem-nome"></span><button type="button" id="btn-senha">Minha senha</button><button type="button" id="btn-sair">Sair</button></div>
   </header>
   <main id="conteudo" tabindex="-1"></main>
+  <!-- onde os documentos impressos são montados; fora da tela, visível só na impressão -->
+  <div id="folha" aria-hidden="true"></div>
 </div>
 <div class="overlay" id="overlay" hidden>
   <form class="caixa card" id="form-senha" autocomplete="off">
@@ -210,6 +245,20 @@ const AMBIENTE_TESTE = true; // vira false só quando o dono mandar publicar em 
 
 const DOMINIO_LOGIN = '@mrcapas.local';
 const LOJAS = { bac: 'Bacaxá', ara: 'Araruama Centro', opn: 'Open Mall' };
+// O que sai impresso nos documentos do cliente. O nome fantasia é só "Mr. Capas":
+// a razão social e o CNPJ da loja que atendeu vão no rodapé.
+const TELEFONE_LOJAS = '(22) 98834-7251';
+const DADOS_LOJA = {
+  bac: { razao: 'BLESSEDTEC BX COMÉRCIO INTERNACIONAL E TECNOLOGIA LTDA', cnpj: '46.227.189/0001-50',
+         endereco: 'R. Prof. Francisco Fonseca, 235, Bacaxá, Saquarema-RJ, CEP 28994-795' },
+  ara: { razao: 'BLESSEDTEC COMÉRCIO INTERNACIONAL E TECNOLOGIA LTDA', cnpj: '43.854.572/0001-40',
+         endereco: 'Av. Getúlio Vargas, 463, Lj A, Centro, Araruama-RJ, CEP 28979-129' },
+  opn: { razao: 'FAMÍLIA GUERRA ARARUAMA SHOPPING COMÉRCIO E PRESTADORA DE SERVIÇOS LTDA', cnpj: '60.059.717/0001-30',
+         endereco: 'Av. Getúlio Vargas, 376, parte Open Mall, Centro, Araruama-RJ, CEP 28979-129' }
+};
+// Prazo de garantia do serviço, em dias. O Código de Defesa do Consumidor manda no mínimo 90
+// para serviço durável; o texto ainda precisa passar pela contabilidade ou pelo jurídico.
+const GARANTIA_DIAS = 90;
 const PERFIS = { admin: 'Admin', vendedor: 'Vendedor', tecnico: 'Técnico' };
 const ABAS = {
   admin: [['os', 'Ordens de serviço'], ['pagamento', 'Pagamento do técnico'], ['tags', 'Tags de serviço'], ['acessos', 'Acessos']],
@@ -877,6 +926,15 @@ function desenharDetalheOS() {
   let painel = '';
   if (_abaOS === 'resumo') {
     painel =
+      (podeVerCliente()
+        ? '<div class="card"><h2>Documentos do cliente</h2>' +
+          '<div class="linha">' +
+            '<button class="btn btn-linha" type="button" id="os-imp-entrada">Imprimir Ordem de Serviço</button>' +
+            (o.entrega || o.fechamento
+              ? '<button class="btn btn-linha" type="button" id="os-imp-entrega">Imprimir Ordem de Entrega</button>' : '') +
+          '</div>' +
+          '<p class="nota">Folha A4. A Ordem de Serviço é a que o cliente assina ao deixar o aparelho.</p></div>'
+        : '') +
       '<div class="card"><h2>Cliente</h2><dl class="dados">' +
         dado('Nome', (o.cliente || {}).nome) + dado('Telefone', (o.cliente || {}).telefone) +
         (_podeVerSens ? dado('CPF ou RG', _sensAberta.doc) + dado('E-mail', _sensAberta.email)
@@ -996,6 +1054,9 @@ function desenharDetalheOS() {
   const f9 = $('os-doc-form'); if (f9) f9.addEventListener('submit', gravarDocVenda);
   const f10 = $('os-fc-form'); if (f10) f10.addEventListener('submit', fecharOS);
   const b1 = $('os-entrega'); if (b1) b1.addEventListener('click', registrarEntrega);
+  const i1 = $('os-imp-entrada'); if (i1) i1.addEventListener('click', () => imprimirDocumento('entrada'));
+  const i2 = $('os-imp-entrega'); if (i2) i2.addEventListener('click', () => imprimirDocumento('entrega'));
+  const i3 = $('os-imp-entrega2'); if (i3) i3.addEventListener('click', () => imprimirDocumento('entrega'));
   $('conteudo').querySelectorAll('[data-tirar-pg]').forEach(b => b.addEventListener('click', () => tirarPagamento(b.dataset.tirarPg)));
   $('conteudo').querySelectorAll('[data-ver-anexo]').forEach(b => b.addEventListener('click', () => verAnexo(b.dataset.verAnexo)));
   $('conteudo').querySelectorAll('[data-acao-os]').forEach(b => b.addEventListener('click', () => pedirAcao(b.dataset.acaoOs)));
@@ -1318,6 +1379,9 @@ function painelFechamento(o, lista) {
     (o.fechamento
       ? '<p style="margin:8px 0 4px">Passo 2 feito em ' + esc(dataHoraBr(o.fechamento.em)) + ' por ' + esc(o.fechamento.por.nome) + ' · folha: ' + botaoAnexo(o.fechamento.folha) + '</p>'
       : '') +
+    (podeVerCliente() && o.entrega
+      ? '<button class="btn btn-linha btn-bloco" type="button" id="os-imp-entrega2" style="margin-top:10px">Imprimir Ordem de Entrega de novo</button>'
+      : '') +
     (podeLoja && !o.entrega && emAndamento(o)
       ? '<button class="btn btn-bloco" type="button" id="os-entrega" ' + (pendentes.length ? 'disabled' : '') + '>Registrar entrega (passo 1)</button>' +
         (pendentes.length ? '<p class="nota">Resolva os itens acima primeiro.</p>' : '') +
@@ -1332,7 +1396,7 @@ function painelFechamento(o, lista) {
             '<p class="erro" id="os-fc-erro" role="alert"></p><p class="nota" id="os-fc-andando"></p>'
           : '<div class="aviso" style="margin-top:14px">Falta configurar o envio de arquivos para anexar a folha assinada.</div>')
       : '') +
-    '<p class="nota">A Ordem de Entrega impressa chega na etapa dos documentos; por ora o passo 1 só registra a entrega.</p></div>';
+    '<p class="nota">O passo 1 registra a entrega e já manda a Ordem de Entrega para a impressora.</p></div>';
   return h;
 }
 
@@ -1494,7 +1558,11 @@ function registrarEntrega() {
   m[caminhoOS(o) + 'entrega'] = marca();
   m[caminhoOS(o) + 'status'] = 'aguardando_assinatura';
   db.ref().update(comHistorico(o, m, 'Entrega registrada; aguardando assinatura'))
-    .then(() => aviso('Entrega registrada. Falta a folha assinada.'))
+    .then(() => {
+      aviso('Entrega registrada. Imprima, colha a assinatura e anexe a foto.');
+      // a folha que o cliente assina sai na hora; o botão do card reimprime quando precisar
+      if (podeVerCliente()) setTimeout(() => imprimirDocumento('entrega'), 400);
+    })
     .catch(e => { if (btn) btn.disabled = false; erro(mensagemDeGravacao(e)); });
 }
 
@@ -1515,6 +1583,170 @@ function fecharOS(ev) {
     return db.ref().update(comHistorico(o, m, 'OS fechada com a folha assinada'));
   }).then(() => { andando(''); aviso('OS fechada.'); })
     .catch(e => { btn.disabled = false; erro('Não deu para fechar: ' + ((e && e.message) || 'erro')); });
+}
+
+// ── DOCUMENTOS IMPRESSOS (etapa 6) ─────────────────────────────────────────
+// Duas folhas A4: a Ordem de Serviço, que o cliente assina ao deixar o aparelho, e a
+// Ordem de Entrega, que ele assina ao receber de volta. São montadas a partir da OS,
+// jogadas na div #folha e impressas pelo próprio navegador.
+const nomesDasTags = o => Object.keys(o.tags || {}).map(t => (_tags[t] || {}).nome || t).join(', ');
+const docDoCliente = sens => (sens && (sens.doc || sens.rg)) || '';
+
+function topoDaFolha(o, titulo, linha) {
+  return '<div class="fl-topo">' +
+    '<div class="fl-marca"><div class="fl-logo">MC</div><div>' +
+      '<div style="font-size:19px;font-weight:700;line-height:1.1">Mr. Capas</div>' +
+      '<div style="font-size:11.5px;color:#4A4A46">Celulares e Acessórios · ' + esc(TELEFONE_LOJAS) + '</div>' +
+    '</div></div>' +
+    '<div style="text-align:right">' +
+      '<div style="font-size:11.5px;color:#4A4A46">' + esc(titulo) + '</div>' +
+      '<div style="font-size:21px;font-weight:700;line-height:1.2">' + esc(o.numero) + '</div>' +
+      '<div style="font-size:11.5px;color:#4A4A46">' + esc(linha) + '</div>' +
+    '</div></div>';
+}
+
+function rodapeDaFolha(o, assinaturas) {
+  const d = DADOS_LOJA[o.loja] || { razao: '', cnpj: '', endereco: '' };
+  return '<div class="fl-pe"><div class="fl-ass">' +
+    assinaturas.map(a => '<div>' + esc(a[0]) + '<small>' + esc(a[1] || ' ') + '</small></div>').join('') +
+    '</div><div class="fl-rod">Emitido por ' + esc(d.razao) + ' · CNPJ ' + esc(d.cnpj) + ' · ' + esc(d.endereco) + '</div></div>';
+}
+
+function folhaOS(o, sens) {
+  const abertura = Object.keys(o.orcamentos || {}).map(k => o.orcamentos[k]).sort((a, b) => a.em - b.em)[0];
+  const pontos = [11, 38, 65].map(y => [11, 38, 65].map(x =>
+    '<i style="left:' + x + 'px;top:' + y + 'px"></i>').join('')).join('');
+  return '<div class="fl">' +
+    topoDaFolha(o, 'Ordem de Serviço', 'Aberta em ' + dataHoraBr(o.criadaEm)) +
+
+    '<div class="fl-sec">Cliente</div>' +
+    '<div class="fl-g">' +
+      '<div><span>Nome</span>' + esc(o.cliente.nome) + '</div>' +
+      '<div><span>CPF ou RG</span>' + esc(docDoCliente(sens) || '—') + '</div>' +
+      '<div><span>Telefone</span>' + esc(o.cliente.telefone) + '</div>' +
+    '</div>' +
+
+    '<div class="fl-sec">Aparelho recebido</div>' +
+    '<div class="fl-g" style="margin-bottom:8px">' +
+      '<div><span>Marca e modelo</span>' + esc(o.aparelho.modelo) + '</div>' +
+      '<div style="flex:2 1 300px"><span>Defeito relatado pelo cliente</span>' + esc(o.aparelho.defeito) + '</div>' +
+    '</div>' +
+    '<div style="display:flex;gap:16px;align-items:stretch">' +
+      '<div style="flex:1">' +
+        '<div style="font-size:11.5px;color:#4A4A46;margin-bottom:4px">Estado em que o aparelho foi entregue</div>' +
+        '<div class="fl-cx" style="min-height:92px">' + esc(o.aparelho.estado) + '</div>' +
+      '</div>' +
+      '<div style="flex:none;width:224px">' +
+        '<div style="font-size:11.5px;color:#4A4A46;margin-bottom:4px">Senha de desbloqueio</div>' +
+        '<div style="display:flex;gap:10px;border:1px solid #767676;border-radius:4px;padding:8px;min-height:92px">' +
+          '<div class="fl-pontos">' + pontos + '</div>' +
+          '<div style="flex:1;font-size:11px;line-height:1.3;color:#4A4A46">Padrão: desenhe com caneta ligando os pontos.<br><br>PIN ou senha:' +
+            '<div style="border-bottom:1.5px solid #151515;height:16px"></div></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="fl-sec">Serviço, orçamento e prazo</div>' +
+    '<div class="fl-g">' +
+      '<div><span>Serviço</span>' + esc(nomesDasTags(o) || '—') + '</div>' +
+      '<div><span>Orçamento</span>R$ ' + reais(o.orcamentoCent) + '</div>' +
+      '<div><span>Prazo de entrega</span>' + esc(dataBr(o.prazo)) + '</div>' +
+      (o.sinal ? '<div><span>Sinal pago na entrada</span>R$ ' + reais(o.sinal.valorCent) + ' em ' + esc(FORMAS[o.sinal.forma] || o.sinal.forma) + '</div>' : '') +
+    '</div>' +
+    (abertura && abertura.motivo ? '<div style="font-size:12px;line-height:1.45;margin-top:6px;color:#2B2B28">' + esc(abertura.motivo) + '</div>' : '') +
+
+    '<div class="fl-sec">Declaração do cliente</div>' +
+    '<ol class="fl-d">' +
+      '<li>Declaro que deixei o aparelho acima na Mr. Capas nas condições descritas neste documento, e que conferi o estado registrado.</li>' +
+      '<li>Declaro que acessórios, chip e cartão de memória não foram deixados com a loja e foram devolvidos a mim.</li>' +
+      '<li>A loja não se responsabiliza por danos, defeitos ou perda de dados não informados neste documento e anteriores à entrada do aparelho. Recomenda-se fazer cópia dos dados antes de deixar o aparelho.</li>' +
+      '<li>Se o aparelho chegar desligado, estou ciente de que a loja não pode se responsabilizar por outros defeitos além do serviço solicitado. Exemplo: se peço a troca de tela e a câmera estava queimada, a loja não responde pela câmera.</li>' +
+      '<li>Estou ciente de que a formatação do aparelho pode ser necessária para concluir o serviço e que ela apaga os dados do aparelho.</li>' +
+      '<li>Estou ciente de que o prazo e o valor podem mudar se for encontrado outro problema, mediante novo orçamento informado pela loja.</li>' +
+      '<li>Estou ciente de que preciso apresentar este documento e um documento com foto para retirar o aparelho.</li>' +
+      '<li>Autorizo o uso dos meus dados apenas para a execução deste serviço e para os registros da loja.</li>' +
+    '</ol>' +
+
+    rodapeDaFolha(o, [
+      ['Assinatura do cliente', o.cliente.nome],
+      ['Vendedor Mr. Capas', o.criadaPor.nome + ' · ' + dataBr(isoDe(o.criadaEm))]
+    ]) + '</div>';
+}
+
+function folhaEntrega(o, sens) {
+  const pagos = Object.keys(o.pagamentos || {}).map(k => o.pagamentos[k]).sort((a, b) => a.em - b.em);
+  const linhas = (o.sinal
+      ? [[dataBr(isoDe(o.criadaEm)), (FORMAS[o.sinal.forma] || o.sinal.forma) + ' · sinal da abertura', o.sinal.valorCent]]
+      : []
+    ).concat(pagos.map(p => [dataBr(p.data), FORMAS[p.forma] || p.forma, p.valorCent]));
+  const quando = o.fechamento ? o.fechamento.em : (o.entrega ? o.entrega.em : Date.now());
+  const vendedor = (o.fechamento || o.entrega || {}).por || o.criadaPor;
+  return '<div class="fl">' +
+    topoDaFolha(o, 'Ordem de Entrega', 'Entregue em ' + dataHoraBr(quando)) +
+
+    '<div class="fl-sec">Cliente e aparelho</div>' +
+    '<div class="fl-g">' +
+      '<div><span>Nome</span>' + esc(o.cliente.nome) + '</div>' +
+      '<div><span>CPF ou RG</span>' + esc(docDoCliente(sens) || '—') + '</div>' +
+      '<div><span>Aparelho</span>' + esc(o.aparelho.modelo) + '</div>' +
+      '<div><span>OS de entrada</span>' + esc(dataBr(isoDe(o.criadaEm))) + '</div>' +
+    '</div>' +
+
+    '<div class="fl-sec">Serviço realizado</div>' +
+    '<div class="fl-cx" style="min-height:58px;margin-bottom:8px">' +
+      esc((o.servicoFeito && o.servicoFeito.texto) || '—') + '</div>' +
+    '<table class="fl-t"><tbody><tr><td style="font-weight:700">Total do serviço</td>' +
+      '<td style="text-align:right;font-weight:700">R$ ' + reais(valorFinalCent(o)) + '</td></tr></tbody></table>' +
+
+    '<div class="fl-sec">Pagamento</div>' +
+    '<table class="fl-t"><thead><tr><th scope="col" style="width:20%">Data</th>' +
+      '<th scope="col" style="width:50%">Forma</th><th scope="col" style="width:30%;text-align:right">Valor</th></tr></thead><tbody>' +
+      linhas.map(l => '<tr><td>' + esc(l[0]) + '</td><td>' + esc(l[1]) + '</td>' +
+        '<td style="text-align:right">R$ ' + reais(l[2]) + '</td></tr>').join('') +
+      '<tr><td colspan="2" style="font-weight:700">Total pago</td>' +
+      '<td style="text-align:right;font-weight:700">R$ ' + reais(totalPagoCent(o)) + '</td></tr>' +
+    '</tbody></table>' +
+
+    '<div class="fl-sec">Garantia</div>' +
+    '<div style="font-size:12px;line-height:1.5">Garantia do serviço: ' + GARANTIA_DIAS +
+      ' dias a partir da entrega, somente para o defeito consertado e a peça trocada. Não cobre mau uso, queda, arranhões, líquidos, abertura por terceiros ou novo dano ao aparelho.</div>' +
+
+    '<div class="fl-sec">Declaração do cliente</div>' +
+    '<ol class="fl-d">' +
+      '<li>Declaro que recebi de volta o aparelho acima, em funcionamento, e que testei o serviço realizado na presença do atendente.</li>' +
+      '<li>Declaro que recebi o aparelho nas condições registradas na Ordem de Serviço de entrada, acrescidas apenas do serviço descrito neste documento.</li>' +
+      '<li>Declaro que paguei o valor total indicado acima e que nada mais é devido pelo serviço.</li>' +
+      '<li>Estou ciente das condições da garantia descritas neste documento.</li>' +
+    '</ol>' +
+
+    rodapeDaFolha(o, [
+      ['Assinatura do cliente', o.cliente.nome],
+      ['Técnico que concluiu o serviço', (o.tecnico || {}).nome || ''],
+      ['Vendedor Mr. Capas', vendedor.nome + ' · ' + dataBr(isoDe(quando))]
+    ]) + '</div>';
+}
+
+// a data de um carimbo de tempo, no formato que dataBr espera
+function isoDe(ms) {
+  const d = new Date(ms || Date.now());
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function imprimirFolha(html) {
+  const alvo = $('folha');
+  alvo.innerHTML = html;
+  const limpar = () => { alvo.innerHTML = ''; window.removeEventListener('afterprint', limpar); };
+  window.addEventListener('afterprint', limpar);
+  // o navegador precisa ter desenhado a folha antes da janela de impressão abrir
+  setTimeout(() => { try { window.print(); } catch (e) { aviso('Não foi possível abrir a impressão.'); limpar(); } }, 60);
+}
+
+function imprimirDocumento(qual) {
+  const o = _osAberta;
+  if (!o) return;
+  if (!podeVerCliente()) return aviso('Só a loja imprime os documentos do cliente.');
+  if (!_podeVerSens) return aviso('Os dados do cliente ainda estão carregando. Tente de novo em instantes.');
+  imprimirFolha(qual === 'entrega' ? folhaEntrega(o, _sensAberta) : folhaOS(o, _sensAberta));
 }
 
 function mensagemDeGravacao(e) {

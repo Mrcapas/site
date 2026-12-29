@@ -1,11 +1,12 @@
-# Manutenção Mr. Capas — ambiente de teste (Etapas 1 a 5)
+# Manutenção Mr. Capas — ambiente de teste (Etapas 1 a 6)
 
 Esta pasta é o **sistema novo de Manutenção**, separado do financeiro. O que já funciona:
 login por usuário e senha, três perfis (Admin, Vendedor, Técnico), cadastro das **tags de serviço**,
 criação de acessos pelo admin, a **abertura da OS** com numeração por loja e o **andamento**: o técnico assume,
 põe em reparo e descreve o serviço; orçamentos sucessivos, observações e histórico; os **anexos** no Google
 Drive; e o **fechamento**: peças com comprovante, pagamentos do cliente, DOC da venda e a entrega em dois
-passos. A Ordem de Serviço e a Ordem de Entrega impressas e o pagamento semanal do técnico vêm a seguir.
+passos; e os **documentos impressos** que o cliente assina. O pagamento semanal do técnico e a migração
+dos serviços de hoje vêm a seguir.
 
 Nada daqui vai para `/manutencao/` (produção) sem o dono pedir. Enquanto isso, tudo roda só em
 `/manutencao-teste/`, com um banco Firebase **de teste, novo e vazio**. Não use dados reais de clientes nele.
@@ -150,6 +151,26 @@ pode reabri-la com um motivo. Ela volta para *Pronto*, a entrega e a folha assin
 pagamentos, peças e DOC voltam a aceitar correção. Os anexos e o histórico continuam — a reabertura e o motivo
 entram no histórico. Depois do acerto semanal com o técnico, não reabre mais, nem pelo admin.
 
+## Documentos impressos
+
+Duas folhas A4, montadas a partir da própria OS e impressas pelo navegador (não há PDF nem servidor no meio):
+
+- **Ordem de Serviço** — o que o cliente assina ao deixar o aparelho: dados dele, aparelho, defeito, estado de
+  entrada, espaço para desenhar o padrão ou escrever o PIN, serviço, orçamento, prazo, sinal e as oito
+  declarações. Sai pelo botão na aba *Resumo* da OS.
+- **Ordem de Entrega** — o que ele assina ao receber de volta: serviço realizado, total, lista de pagamentos
+  (com o sinal), garantia e as quatro declarações, com as assinaturas do cliente, do técnico e do vendedor.
+  Sai sozinha quando o passo 1 do fechamento é registrado, e o botão do card reimprime quando precisar.
+
+Só admin e vendedor imprimem; o técnico não vê os botões nem consegue gerar a folha, porque os documentos
+levam o CPF ou RG do cliente. O rodapé traz a razão social, o CNPJ e o endereço da **loja que atendeu** —
+são três CNPJs diferentes, e o `DADOS_LOJA`, no alto do arquivo, é onde isso fica. O nome que aparece para o
+cliente é só "Mr. Capas"; Centro, Open e Bacaxá são divisões internas e não entram no documento.
+
+O prazo de garantia é a constante `GARANTIA_DIAS`, hoje em 90 dias — o mínimo que o Código de Defesa do
+Consumidor manda para serviço durável. **O texto das declarações e da garantia ainda precisa passar pela
+ESCAP ou por um advogado**: eu não sou advogado e o que está aí é um ponto de partida.
+
 ## Limites desta etapa (de propósito)
 
 - Não dá para apagar um acesso pelo sistema, só desativar (o histórico da pessoa fica nas OS).
@@ -176,7 +197,10 @@ entram no histórico. Depois do acerto semanal com o técnico, não reabre mais,
 - Pagamento lançado errado: só o admin tira, e só antes da entrega. Peça registrada errada, idem.
 - O banco confere a soma dos pagamentos contra o valor final, mas não consegue contar quantas peças a OS
   precisa ter: essa parte (tag "com peça" sem nenhuma peça registrada) é travada pela tela.
-- A Ordem de Entrega impressa ainda não existe; o passo 1 por ora só registra a entrega.
+- A impressão depende do navegador do computador ou do celular. No celular costuma abrir a tela de
+  compartilhar, de onde dá para salvar em PDF ou mandar para a impressora.
+- A senha de desbloqueio continua fora do sistema: o cliente escreve ou desenha no papel, e nada disso é
+  guardado no banco.
 - A trava da reabertura olha o campo `acertoTecnico` da OS, que **ainda não existe**: ele será gravado pela
   etapa do pagamento semanal. Até lá nenhuma OS tem esse campo, e toda OS fechada pode ser reaberta pelo admin;
   quando o pagamento semanal entrar, a trava passa a valer sozinha.
