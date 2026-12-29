@@ -1,0 +1,2641 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Manutenção · Mr. Capas</title>
+<script>
+// Só abre por https (exceto no computador de quem está desenvolvendo).
+if (location.protocol === 'http:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+  location.replace('https://' + location.host + location.pathname + location.search + location.hash);
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+/* A folha dos documentos impressos fica fora da tela e só aparece ao imprimir. */
+/* Cartão de uma linha de lista; no celular lê melhor que uma tabela de 4 colunas. */
+.ln{background:#fff;border:1px solid #E3E1DB;border-radius:12px;padding:13px 15px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ln b{font-size:15px}
+.ln .dir{text-align:right;white-space:nowrap}
+#folha{position:absolute;left:-10000px;top:0;width:210mm}
+.fl{width:210mm;min-height:297mm;padding:12mm 14mm;background:#fff;color:#151515;font-family:Inter,system-ui,sans-serif;position:relative;display:flex;flex-direction:column}
+.fl-topo{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:4px solid #F26A1B;padding-bottom:10px}
+.fl-marca{display:flex;align-items:center;gap:12px}
+.fl-logo{width:42px;height:42px;border-radius:9px;background:#F26A1B;color:#151515;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:17px}
+.fl-sec{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-bottom:2px solid #151515;padding-bottom:4px;margin:14px 0 8px}
+.fl-g{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:12.5px;line-height:1.4}
+.fl-g>div{flex:1 1 150px}
+.fl-g span{display:block;font-size:11.5px;color:#4A4A46}
+.fl-cx{font-size:12.5px;line-height:1.45;border:1px solid #767676;border-radius:4px;padding:8px 10px}
+.fl-d{margin:0;padding-left:18px;font-size:11.5px;line-height:1.45}
+.fl-d li{margin-bottom:4px}
+.fl-t{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px;border:1px solid #151515}
+.fl-t th,.fl-t td{padding:6px 10px;border-bottom:1px solid #767676;text-align:left}
+.fl-t th{font-size:11.5px;font-weight:700;background:#F1EFEA}
+.fl-t tbody tr:last-child td{border-bottom:0}
+.fl-pe{margin-top:auto;padding-top:14px}
+.fl-ass{display:flex;gap:28px;margin-bottom:10px}
+.fl-ass>div{flex:1;border-top:1.5px solid #151515;padding-top:5px;font-size:12px}
+.fl-ass small{display:block;color:#4A4A46;font-weight:400}
+.fl-rod{font-size:11px;color:#4A4A46;line-height:1.4;border-top:1px solid #767676;padding-top:6px}
+.fl-pontos{position:relative;flex:none;width:84px;height:84px;border:1px dashed #767676;border-radius:4px}
+.fl-pontos i{position:absolute;width:7px;height:7px;border-radius:50%;background:#151515}
+@media print{
+  html,body{background:#fff}
+  body>*:not(#folha){display:none!important}
+  #folha{position:static;left:auto;width:auto}
+  .fl{page-break-after:always;min-height:0;height:auto}
+  .fl:last-child{page-break-after:auto}
+  @page{size:A4;margin:0}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+body{margin:0;background:#F6F5F2;color:#151515;font-family:Inter,system-ui,sans-serif;font-size:15px;line-height:1.45}
+[hidden]{display:none!important}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+.faixa-teste{background:#F26A1B;color:#151515;text-align:center;font-size:13px;font-weight:600;padding:6px 12px}
+.card{background:#fff;border:1px solid #E3E1DB;border-radius:14px;padding:22px;margin-bottom:20px}
+.card h2{margin:0 0 14px;font-size:16px;font-weight:700}
+.fi{width:100%;font:inherit;font-size:15px;padding:11px 14px;border:1px solid #BDBAB1;border-radius:10px;background:#fff;min-height:44px}
+.fi:focus-visible,button:focus-visible,a:focus-visible,.nav-item:focus-visible{outline:2px solid #151515;outline-offset:2px}
+.lb{display:block;font-size:13.5px;font-weight:600;margin-bottom:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:10px;min-height:46px;padding:0 18px;font-weight:700;font-size:15px;border:0;background:#F26A1B;color:#151515}
+.btn:disabled{background:#ECEBE7;color:#5E5E5A;cursor:not-allowed}
+.btn-linha{background:#fff;color:#151515;border:1px solid #151515}
+.btn-peq{min-height:38px;padding:0 12px;font-size:14px}
+.erro{color:#B3261E;font-size:14px;min-height:20px;margin:10px 0 0}
+.chip{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:#ECEBE7;color:#3B3B38;white-space:nowrap}
+.chip.ok{background:#E1F3E4;color:#1E5B2D}
+.chip.off{background:#FBE3E1;color:#8E1B12}
+.chip.andando{background:#E3EDF9;color:#1B4572}
+.chip.pronto{background:#FFF3C4;color:#6B5200}
+.abas{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #E3E1DB;margin-bottom:20px}
+.abas button{padding:12px 14px;font:inherit;font-size:14.5px;font-weight:600;color:#5E5E5A;background:none;border:0;border-bottom:3px solid transparent;cursor:pointer;min-height:44px}
+.abas button[aria-current=page]{color:#151515;border-bottom-color:#F26A1B}
+.nota-bloco{border-left:3px solid #F26A1B;background:#FAF9F6;padding:12px 14px;border-radius:0 8px 8px 0;font-size:14px;line-height:1.5;margin-bottom:12px;white-space:pre-wrap}
+.nota-bloco small{display:block;color:#5E5E5A;font-size:12.5px;margin-bottom:3px}
+.btn-bloco{width:100%;margin-bottom:10px}
+.tag{display:inline-block;padding:3px 8px;border-radius:6px;background:#F1EFEA;font-size:12.5px;color:#3B3B38;margin-right:6px}
+.centro{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.caixa{width:100%;max-width:400px}
+.marca{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.marca i{width:34px;height:34px;border-radius:8px;background:#F26A1B;color:#151515;font-style:normal;font-weight:700;display:flex;align-items:center;justify-content:center}
+.marca b{font-size:18px}
+.topo{background:#151515;color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;padding:0 32px;min-height:60px}
+.topo .marca{margin:0}
+.topo .marca b{font-size:16px}
+nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.nav-item{padding:19px 14px 16px;border:0;border-bottom:3px solid transparent;background:none;color:#D6D4CE;font-size:14px;font-weight:500;text-decoration:none}
+.nav-item[aria-current=page]{border-bottom-color:#F26A1B;color:#fff}
+.quem{font-size:14px;color:#D6D4CE;display:flex;align-items:center;gap:12px}
+.quem button{background:none;border:1px solid #D6D4CE;color:#fff;border-radius:8px;padding:6px 12px}
+.quem{margin-left:auto}
+@media (max-width:720px){
+  .topo{padding:10px 16px 0;gap:6px 12px}
+  .topo .marca{order:1}
+  .quem{order:2;font-size:13px;gap:8px}
+  .topo nav{order:3;flex:0 0 100%;display:flex;overflow-x:auto;margin:0 -16px;padding:0 8px;-webkit-overflow-scrolling:touch}
+  .nav-item{white-space:nowrap;padding:12px 12px 10px}
+  /* tabelas rolam na horizontal em vez de espremer as colunas */
+  #ac-lista,#tg-lista{overflow-x:auto}
+  #ac-lista .t td,#ac-lista .t th{white-space:nowrap}
+  /* no celular, as ações da OS vêm antes do conteúdo, para o técnico não rolar a tela toda */
+  .lado-primeiro{order:-1}
+}
+main{max-width:1100px;margin:0 auto;padding:28px 32px 48px}
+h1{margin:0 0 6px;font-size:26px;line-height:1.2}
+.sub{color:#5E5E5A;font-size:14px;margin-bottom:22px}
+.t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;background:#fff;border:1px solid #E3E1DB;border-radius:10px;overflow:clip}
+.t th,.t td{padding:11px 13px;border-bottom:1px solid #E3E1DB;text-align:left;vertical-align:middle}
+.t th{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:#5E5E5A;background:#FAF9F6;font-weight:600}
+.t tbody tr:last-child td{border-bottom:0}
+.linha{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.linha .campo{flex:1 1 220px}
+.opcoes{display:flex;gap:16px;align-items:center;min-height:44px;font-size:14.5px}
+.opcoes label{display:flex;align-items:center;gap:6px}
+.opcoes input{width:18px;height:18px;accent-color:#F26A1B}
+.nota{font-size:13.5px;color:#5E5E5A;line-height:1.5;margin-top:12px}
+.row{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:16px}
+.row>div{flex:1 1 240px;min-width:0}
+.pick{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid #BDBAB1;border-radius:10px;font-size:14px;background:#fff;min-height:44px;box-sizing:border-box;cursor:pointer}
+.pick input{width:18px;height:18px;accent-color:#F26A1B;margin:0}
+.pick.marcada{border-color:#F26A1B;background:#FDEBDD}
+.grupo{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.grupo-tit{font-size:13px;font-weight:600;color:#5E5E5A;margin:2px 0 8px}
+.grupo-tit span{font-weight:400}
+textarea.fi{min-height:84px;resize:vertical;font:inherit}
+.lado{flex:1 1 300px;min-width:0}
+.principal{flex:2 1 600px;min-width:0}
+.colunas{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.card-escuro{background:#151515;color:#fff;border-color:#151515}
+.card-escuro .lb{color:#D6D4CE}
+.migalha{font-size:13.5px;color:#5E5E5A;margin-bottom:10px}
+.migalha a{color:#5E5E5A;text-decoration:underline}
+.t tbody tr.clicavel{cursor:pointer}
+.t tbody tr.clicavel:hover{background:#FAF9F6}
+.dados{display:flex;flex-wrap:wrap;gap:18px 32px;margin:0}
+.dados div{min-width:150px}
+.dados dt{font-size:12.5px;color:#5E5E5A;margin-bottom:2px}
+.dados dd{margin:0;font-size:15px}
+.t .num,.t .quando{white-space:nowrap}
+.overlay{position:fixed;inset:0;background:rgba(21,21,21,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.overlay[hidden]{display:none}
+.overlay .caixa{margin:0;max-height:90vh;overflow:auto}
+.aviso{background:#FFF3C4;border:1px solid #E0C24A;border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#151515;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;max-width:90vw}
+</style>
+</head>
+<body>
+<div class="faixa-teste" id="faixa-teste">Ambiente de teste: não use dados reais de clientes aqui.</div>
+
+<section id="tela-config" class="centro" hidden>
+  <div class="caixa card">
+    <div class="marca"><i>MC</i><b>Manutenção</b></div>
+    <h2>Banco ainda não configurado</h2>
+    <p class="nota" style="margin-top:0">Esta página ainda não está ligada a um projeto Firebase. Siga o passo a passo do arquivo <b>LEIA-ME.md</b> desta pasta e cole a configuração do projeto no começo do script (<code>FIREBASE_CONFIG</code>).</p>
+  </div>
+</section>
+
+<section id="tela-login" class="centro" hidden>
+  <form class="caixa card" id="form-login" autocomplete="on">
+    <div class="marca"><i>MC</i><b>Manutenção</b></div>
+    <label class="lb" for="l-user">Usuário</label>
+    <input class="fi" id="l-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" style="margin-bottom:14px">
+    <label class="lb" for="l-pass">Senha</label>
+    <input class="fi" id="l-pass" name="password" type="password" autocomplete="current-password" style="margin-bottom:14px">
+    <div class="opcoes" style="margin-bottom:6px"><label><input type="checkbox" id="l-manter"> Manter conectado neste computador</label></div>
+    <button class="btn" id="l-entrar" type="submit" style="width:100%;margin-top:8px">Entrar</button>
+    <p class="erro" id="l-erro" role="alert"></p>
+  </form>
+</section>
+
+<section id="tela-primeiro" class="centro" hidden>
+  <form class="caixa card" id="form-primeiro" autocomplete="off">
+    <div class="marca"><i>MC</i><b>Manutenção</b></div>
+    <h2>Primeiro acesso</h2>
+    <p class="nota" style="margin-top:0">Cria o primeiro administrador. Só funciona enquanto o sistema ainda não tem nenhum usuário.</p>
+    <label class="lb" for="p-nome">Nome</label>
+    <input class="fi" id="p-nome" maxlength="60" style="margin-bottom:14px" value="Admin">
+    <label class="lb" for="p-user">Usuário (minúsculas, sem espaço)</label>
+    <input class="fi" id="p-user" maxlength="30" autocapitalize="none" spellcheck="false" style="margin-bottom:14px" value="admin">
+    <label class="lb" for="p-pass">Senha (mínimo 8 caracteres)</label>
+    <input class="fi" id="p-pass" type="password" autocomplete="new-password" style="margin-bottom:14px">
+    <label class="lb" for="p-pass2">Repita a senha</label>
+    <input class="fi" id="p-pass2" type="password" autocomplete="new-password" style="margin-bottom:14px">
+    <button class="btn" id="p-criar" type="submit" style="width:100%;margin-top:8px">Criar administrador</button>
+    <p class="erro" id="p-erro" role="alert"></p>
+    <p class="nota"><a href="#" id="p-voltar">Voltar ao login</a></p>
+  </form>
+</section>
+
+<section id="tela-semacesso" class="centro" hidden>
+  <div class="caixa card">
+    <div class="marca"><i>MC</i><b>Manutenção</b></div>
+    <h2>Sem acesso</h2>
+    <p id="sa-msg" class="nota" style="margin-top:0"></p>
+    <button class="btn btn-linha" id="sa-sair" type="button">Sair</button>
+  </div>
+</section>
+
+<div id="app" hidden>
+  <header class="topo">
+    <div class="marca"><i>MC</i><b>Manutenção</b></div>
+    <nav id="nav" aria-label="Seções"></nav>
+    <div class="quem"><span id="quem-nome"></span><button type="button" id="btn-senha">Minha senha</button><button type="button" id="btn-sair">Sair</button></div>
+  </header>
+  <main id="conteudo" tabindex="-1"></main>
+  <!-- onde os documentos impressos são montados; fora da tela, visível só na impressão -->
+  <div id="folha" aria-hidden="true"></div>
+</div>
+<div class="overlay" id="overlay" hidden>
+  <form class="caixa card" id="form-senha" autocomplete="off">
+    <h2 style="margin-top:0">Minha senha</h2>
+    <label class="lb" for="ms-atual">Senha atual</label>
+    <input class="fi" id="ms-atual" type="password" autocomplete="current-password" style="margin-bottom:14px">
+    <label class="lb" for="ms-nova">Senha nova (mínimo 8 caracteres)</label>
+    <input class="fi" id="ms-nova" type="password" autocomplete="new-password" style="margin-bottom:14px">
+    <label class="lb" for="ms-nova2">Repita a senha nova</label>
+    <input class="fi" id="ms-nova2" type="password" autocomplete="new-password" style="margin-bottom:14px">
+    <div class="linha" style="justify-content:flex-end">
+      <button class="btn btn-linha" type="button" id="ms-cancelar">Cancelar</button>
+      <button class="btn" type="submit" id="ms-salvar">Alterar senha</button>
+    </div>
+    <p class="erro" id="ms-erro" role="alert"></p>
+  </form>
+</div>
+
+<div id="toast" role="status" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script>
+'use strict';
+// ── CONFIGURAÇÃO ────────────────────────────────────────────────────────────
+// Configuração do projeto Firebase do sistema de Manutenção (passo 4 do LEIA-ME.md).
+// Esses valores não são segredo; quem protege os dados são o login e as regras do banco.
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyDo3NDkkUS5SdgYCW-Y4mEaE-5M1WdNjgw',
+  authDomain: 'manutencao-mrcapas-teste.firebaseapp.com',
+  databaseURL: 'https://manutencao-mrcapas-teste-default-rtdb.firebaseio.com',
+  projectId: 'manutencao-mrcapas-teste'
+};
+// Endereço do Apps Script que guarda os anexos na pasta privada do Drive (veja o LEIA-ME).
+const ANEXOS_URL = 'https://script.google.com/macros/s/AKfycbw5zLtS43WnRsnmQdop2XksfwGWlbIxBKj2zctmGmwWGws74XsfTybWMB_g7m4YxB78/exec';
+const AMBIENTE_TESTE = false; // esta é a pasta de produção: /manutencao/
+
+const DOMINIO_LOGIN = '@mrcapas.local';
+const LOJAS = { bac: 'Bacaxá', ara: 'Araruama Centro', opn: 'Open Mall' };
+// O que sai impresso nos documentos do cliente. O nome fantasia é só "Mr. Capas":
+// a razão social e o CNPJ da loja que atendeu vão no rodapé.
+const TELEFONE_LOJAS = '(22) 98834-7251';
+const DADOS_LOJA = {
+  bac: { razao: 'BLESSEDTEC BX COMÉRCIO INTERNACIONAL E TECNOLOGIA LTDA', cnpj: '46.227.189/0001-50',
+         endereco: 'R. Prof. Francisco Fonseca, 235, Bacaxá, Saquarema-RJ, CEP 28994-795' },
+  ara: { razao: 'BLESSEDTEC COMÉRCIO INTERNACIONAL E TECNOLOGIA LTDA', cnpj: '43.854.572/0001-40',
+         endereco: 'Av. Getúlio Vargas, 463, Lj A, Centro, Araruama-RJ, CEP 28979-129' },
+  opn: { razao: 'FAMÍLIA GUERRA ARARUAMA SHOPPING COMÉRCIO E PRESTADORA DE SERVIÇOS LTDA', cnpj: '60.059.717/0001-30',
+         endereco: 'Av. Getúlio Vargas, 376, parte Open Mall, Centro, Araruama-RJ, CEP 28979-129' }
+};
+// Prazo de garantia do serviço, em dias. O Código de Defesa do Consumidor manda no mínimo 90
+// para serviço durável; o texto ainda precisa passar pela contabilidade ou pelo jurídico.
+const GARANTIA_DIAS = 90;
+const PERFIS = { admin: 'Admin', vendedor: 'Vendedor', tecnico: 'Técnico' };
+const ABAS = {
+  admin: [['os', 'Ordens de serviço'], ['pagamento', 'Pagamento do técnico'], ['tags', 'Tags de serviço'], ['acessos', 'Acessos']],
+  vendedor: [['os', 'Ordens de serviço']],
+  tecnico: [['os', 'Minhas OS'], ['recebimentos', 'Meus recebimentos']]
+};
+const TAGS_PADRAO = [
+  ['Troca de tela', true], ['Dock de carga', true], ['Troca da tampa traseira', true], ['Troca de bateria', true],
+  ['Troca de vidro', true], ['Reparo de placa', true],
+  ['Remoção de vírus', false], ['Formatação', false], ['Remoção de conta Google', false], ['Banho químico', false], ['Cola de peça solta', false]
+];
+
+// ── APOIO ───────────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const emailDoUsuario = u => String(u || '').trim().toLowerCase().replace(/\s+/g, '') + DOMINIO_LOGIN;
+let _toastT = null;
+function aviso(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(_toastT); _toastT = setTimeout(() => { t.hidden = true; }, 3500); }
+function mostrar(qual) {
+  ['tela-config', 'tela-login', 'tela-primeiro', 'tela-semacesso', 'app'].forEach(id => { $(id).hidden = id !== qual; });
+}
+function novoId(prefixo) { return prefixo + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+let db = null, auth = null;
+let criandoAdmin = false; // true enquanto o primeiro acesso cria login + cadastro (evita piscar "Sem acesso")
+let EU = null;          // { uid, nome, usuario, perfil, lojas, ativo }
+let _usuarios = {};  // cache da lista de acessos, alimentado pelo ouvinte da aba
+let ouvinteAtual = null; // função que desliga o ouvinte da aba aberta
+
+// ── ENTRADA ─────────────────────────────────────────────────────────────────
+function configurado() { return FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== 'PREENCHER' && FIREBASE_CONFIG.databaseURL !== 'PREENCHER'; }
+
+function iniciar() {
+  $('faixa-teste').hidden = !AMBIENTE_TESTE;
+  if (!configurado()) { mostrar('tela-config'); return; }
+  firebase.initializeApp(FIREBASE_CONFIG);
+  db = firebase.database();
+  auth = firebase.auth();
+  mostrar(location.hash === '#primeiro-acesso' ? 'tela-primeiro' : 'tela-login');
+  auth.onAuthStateChanged(aoMudarUsuario);
+}
+
+function aoMudarUsuario(user) {
+  if (criandoAdmin) return;
+  desligarOuvinte();
+  if (!user) { EU = null; mostrar(location.hash === '#primeiro-acesso' ? 'tela-primeiro' : 'tela-login'); return; }
+  db.ref('usuarios/' + user.uid).once('value').then(snap => {
+    const u = snap.val();
+    if (!u || !u.perfil) return semAcesso('Este usuário ainda não foi liberado no sistema. Peça ao admin para criar o seu cadastro.');
+    if (u.ativo !== true) return semAcesso('Seu acesso está desativado. Fale com o admin.');
+    if (!ABAS[u.perfil]) return semAcesso('Perfil de acesso desconhecido. Fale com o admin.');
+    EU = { uid: user.uid, nome: u.nome || u.usuario || '', usuario: u.usuario || '', perfil: u.perfil, lojas: u.lojas || {}, ativo: true };
+    abrirApp();
+  }).catch(e => {
+    semAcesso('Não foi possível verificar o acesso: ' + ((e && e.message) || 'erro'));
+  });
+}
+
+function semAcesso(msg) { $('sa-msg').textContent = msg; mostrar('tela-semacesso'); }
+
+function mensagemDeLogin(e) {
+  const c = (e && e.code) || '';
+  if (c === 'auth/too-many-requests') return 'Muitas tentativas. Aguarde alguns minutos e tente de novo.';
+  if (c === 'auth/network-request-failed') return 'Sem conexão com a internet.';
+  if (c === 'auth/user-disabled') return 'Este usuário está desativado.';
+  return 'Usuário ou senha incorretos.';
+}
+
+function entrar(ev) {
+  ev.preventDefault();
+  const u = $('l-user').value.trim(), p = $('l-pass').value;
+  if (!u || !p) { $('l-erro').textContent = 'Digite o usuário e a senha.'; return; }
+  $('l-erro').textContent = '';
+  const btn = $('l-entrar'); btn.disabled = true;
+  const modo = $('l-manter').checked ? firebase.auth.Auth.Persistence.LOCAL : firebase.auth.Auth.Persistence.SESSION;
+  Promise.resolve(auth.setPersistence(modo))
+    .then(() => auth.signInWithEmailAndPassword(emailDoUsuario(u), p))
+    .catch(e => { $('l-pass').value = ''; $('l-erro').textContent = mensagemDeLogin(e); })
+    .then(() => { btn.disabled = false; });
+}
+
+// ── PRIMEIRO ACESSO ─────────────────────────────────────────────────────────
+// Cria o login no Authentication e, em seguida, o cadastro usuarios/<uid> como admin.
+// As regras do banco só aceitam esse cadastro enquanto não existe nenhum usuário.
+function abrirPrimeiroAcesso() { $('p-erro').textContent = ''; mostrar('tela-primeiro'); }
+function voltarAoLogin(ev) { if (ev) ev.preventDefault(); history.replaceState(null, '', location.pathname); mostrar('tela-login'); }
+
+function criarPrimeiroAdmin(ev) {
+  ev.preventDefault();
+  const nome = $('p-nome').value.trim(), usuario = $('p-user').value.trim(), p1 = $('p-pass').value, p2 = $('p-pass2').value;
+  const erro = m => { $('p-erro').textContent = m; };
+  if (!nome || nome.length > 60) return erro('Digite o nome (até 60 letras).');
+  if (!/^[a-z0-9._-]{3,30}$/.test(usuario)) return erro('Usuário: de 3 a 30 caracteres, só minúsculas, números, ponto, traço e sublinhado.');
+  if (p1.length < 8) return erro('A senha precisa ter pelo menos 8 caracteres.');
+  if (p1 !== p2) return erro('As duas senhas não são iguais.');
+  erro('');
+  const btn = $('p-criar'); btn.disabled = true; criandoAdmin = true;
+  let usuarioCriado = null;
+  auth.createUserWithEmailAndPassword(emailDoUsuario(usuario), p1)
+    .then(cred => {
+      usuarioCriado = cred.user;
+      return db.ref('usuarios/' + cred.user.uid).set({ nome: nome, usuario: usuario, perfil: 'admin', ativo: true });
+    })
+    .then(() => {
+      criandoAdmin = false; $('p-pass').value = ''; $('p-pass2').value = '';
+      history.replaceState(null, '', location.pathname);
+      aoMudarUsuario(auth.currentUser);
+    })
+    .catch(e => {
+      const code = (e && e.code) || '';
+      let msg;
+      if (code === 'auth/email-already-in-use') msg = 'Este usuário já existe. Se o sistema já tem administrador, volte ao login.';
+      else if (code === 'auth/weak-password') msg = 'Senha fraca demais. Use pelo menos 8 caracteres.';
+      else if (code === 'auth/network-request-failed') msg = 'Sem conexão com a internet.';
+      else msg = 'O sistema já tem usuários, então o primeiro acesso não é mais permitido. Peça ao admin para criar o seu acesso.';
+      // se o login chegou a ser criado mas o cadastro foi recusado, apaga o login para não deixar sobra
+      const alvo = usuarioCriado && (auth.currentUser || usuarioCriado);
+      const limpar = alvo && alvo.delete ? Promise.resolve(alvo.delete()).catch(() => {}) : Promise.resolve();
+      return limpar.then(() => { criandoAdmin = false; $('p-erro').textContent = msg; });
+    })
+    .then(() => { btn.disabled = false; });
+}
+
+function sair() { fecharMinhaSenha(); desligarOuvinte(); auth.signOut(); }
+
+// ── CASCA DO SISTEMA ────────────────────────────────────────────────────────
+function abasDoPerfil() { return ABAS[EU.perfil] || []; }
+
+function abrirApp() {
+  $('quem-nome').textContent = EU.nome + ' · ' + PERFIS[EU.perfil];
+  mostrar('app');
+  desenharRota();
+}
+
+// O endereço é #aba ou #aba/resto, por exemplo #os/abrir e #os/bac/2026-0016.
+function rotaAtual() { return (location.hash || '').replace('#', '').split('/').filter(Boolean); }
+// telas que existem sem estar no menu: a migração roda uma vez e fica em Acessos
+const FORA_DO_MENU = { migracao: 'admin' };
+function abaDoEndereco() {
+  const r = rotaAtual()[0];
+  if (FORA_DO_MENU[r] && EU.perfil === FORA_DO_MENU[r]) return r;
+  return abasDoPerfil().some(a => a[0] === r) ? r : abasDoPerfil()[0][0];
+}
+function navegar(destino) {
+  if (location.hash === '#' + destino) desenharRota(); else location.hash = '#' + destino;
+}
+function irParaAba(aba) { navegar(aba); }
+
+function desenharRota() {
+  _geracao++;
+  const aba = abaDoEndereco();
+  if (rotaAtual()[0] !== aba) history.replaceState(null, '', '#' + aba);
+  desligarOuvinte();
+  $('nav').innerHTML = abasDoPerfil().map(a =>
+    '<a class="nav-item" href="#' + a[0] + '" data-aba="' + a[0] + '"' + (a[0] === aba ? ' aria-current="page"' : '') + '>' + esc(a[1]) + '</a>').join('');
+  const desenhar = { os: telaOS, pagamento: telaPagamento, recebimentos: telaRecebimentos, tags: telaTags, acessos: telaAcessos, migracao: telaMigracao }[aba];
+  desenhar(rotaAtual().slice(1));
+}
+
+function desligarOuvinte() { if (ouvinteAtual) { try { ouvinteAtual(); } catch (e) {} ouvinteAtual = null; } }
+
+function lojasDoUsuario() {
+  const ids = EU.perfil === 'admin' ? Object.keys(LOJAS) : Object.keys(EU.lojas).filter(l => EU.lojas[l] === true && LOJAS[l]);
+  return ids.map(l => '<span class="chip">' + esc(LOJAS[l]) + '</span>').join(' ');
+}
+
+// ── APOIO DAS OS ────────────────────────────────────────────────────────────
+const PREFIXO = { bac: 'BAC', ara: 'ARA', opn: 'OPN' };
+const STATUS = {
+  aberta:       { nome: 'Aberta',       chip: 'ok' },
+  em_analise:   { nome: 'Em análise',   chip: 'andando' },
+  em_reparo:    { nome: 'Em reparo',    chip: 'andando' },
+  pronto:       { nome: 'Pronto',       chip: 'pronto' },
+  aguardando_assinatura: { nome: 'Aguardando assinatura', chip: 'andando' },
+  fechada:      { nome: 'Fechada',      chip: 'ok' },
+  sem_conserto: { nome: 'Sem conserto', chip: 'off' },
+  cancelada:    { nome: 'Cancelada',    chip: 'off' }
+};
+const nomeStatus = st => (STATUS[st] || {}).nome || st;
+const chipStatus = st => '<span class="chip ' + ((STATUS[st] || {}).chip || '') + '">' + esc(nomeStatus(st)) + '</span>';
+// a OS saiu do caminho normal (cancelada ou sem conserto) ou já fechou: não aceita mais mudanças
+const emAndamento = o => o.status !== 'cancelada' && o.status !== 'sem_conserto' && o.status !== 'fechada';
+const osFechada = o => o.status === 'fechada';
+// o que o cliente já pagou: os pagamentos lançados no fechamento mais o sinal da abertura
+const sinalCent = o => (o.sinal ? o.sinal.valorCent : 0);
+const totalPagoCent = o => (o.pagoCent || 0) + sinalCent(o);
+// o valor que vale para o fechamento: o confirmado, ou o do último orçamento enquanto não se confirma
+const valorFinalCent = o => (typeof o.valorFinalCent === 'number' ? o.valorFinalCent : o.orcamentoCent);
+const FORMAS = { dinheiro: 'Dinheiro', pix: 'PIX', cartao: 'Cartão' };
+let _lojaAtual = null;
+// Cada desenho de tela recebe um número. Uma leitura que termina depois de o usuário
+// ter trocado de tela não pode escrever no conteúdo: a trava descarta a resposta atrasada.
+let _geracao = 0;
+function telaAindaAberta() { const g = _geracao; return () => g === _geracao; }
+
+function idsDasLojas() {
+  return EU.perfil === 'admin' ? Object.keys(LOJAS) : Object.keys(EU.lojas || {}).filter(l => EU.lojas[l] === true && LOJAS[l]);
+}
+function lojaEscolhida() {
+  const ids = idsDasLojas();
+  if (!ids.length) return null;
+  if (!_lojaAtual || ids.indexOf(_lojaAtual) < 0) _lojaAtual = ids[0];
+  return _lojaAtual;
+}
+function podeAbrirOS() { return EU.perfil === 'admin' || EU.perfil === 'vendedor'; }
+// CPF, RG e e-mail do cliente: admin e loja veem; o técnico não
+function podeVerCliente() { return EU.perfil === 'admin' || EU.perfil === 'vendedor'; }
+
+const soDigitos = v => String(v == null ? '' : v).replace(/\D/g, '');
+
+// CPF com conferência dos dois dígitos verificadores
+function cpfValido(valor) {
+  const n = soDigitos(valor);
+  if (n.length !== 11 || /^(\d)\1{10}$/.test(n)) return false;
+  let soma = 0;
+  for (let i = 0; i < 9; i++) soma += Number(n[i]) * (10 - i);
+  let d1 = (soma * 10) % 11; if (d1 === 10) d1 = 0;
+  if (d1 !== Number(n[9])) return false;
+  soma = 0;
+  for (let i = 0; i < 10; i++) soma += Number(n[i]) * (11 - i);
+  let d2 = (soma * 10) % 11; if (d2 === 10) d2 = 0;
+  return d2 === Number(n[10]);
+}
+
+// aceita CPF (com dígito conferido e formatado) ou RG (texto livre curto)
+function documentoValido(valor) {
+  const t = String(valor || '').trim();
+  const n = soDigitos(t);
+  if (n.length === 11) return cpfValido(t) ? n.slice(0, 3) + '.' + n.slice(3, 6) + '.' + n.slice(6, 9) + '-' + n.slice(9) : null;
+  return t.length >= 5 && t.length <= 30 ? t : null;
+}
+
+function telefoneValido(valor) {
+  const n = soDigitos(valor);
+  if (n.length === 11) return '(' + n.slice(0, 2) + ') ' + n.slice(2, 7) + '-' + n.slice(7);
+  if (n.length === 10) return '(' + n.slice(0, 2) + ') ' + n.slice(2, 6) + '-' + n.slice(6);
+  return null;
+}
+
+// "280,00", "280", "1.280,50" → centavos. Devolve null se não der para entender.
+function centavosDe(texto) {
+  let t = String(texto == null ? '' : texto).trim().replace(/^R\$\s*/i, '').replace(/\s/g, '');
+  if (t === '') return 0;
+  if (!/^[0-9.,]+$/.test(t)) return null;
+  if (t.indexOf(',') >= 0) t = t.replace(/\./g, '').replace(',', '.');
+  else if (!/^\d+\.\d{1,2}$/.test(t)) t = t.replace(/\./g, '');
+  const n = Number(t);
+  if (!isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
+}
+const reais = cent => (Number(cent || 0) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function dataHoraBr(ms) {
+  if (!ms) return '—';
+  const d = new Date(ms);
+  return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+function dataBr(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : (iso || '—');
+}
+function hojeIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+
+// a peça que aponta para este anexo, quando é um comprovante de peça
+function pecaDoAnexo(o, chave) {
+  const ps = o.pecas || {};
+  const k = Object.keys(ps).find(x => ps[x].comprovante === chave);
+  return k ? ps[k] : null;
+}
+
+// ── ANEXOS (arquivos na pasta privada do Drive, pelo Apps Script) ───────────
+const TIPOS_ANEXO = {
+  foto_estado: 'Foto do estado',
+  video_estado: 'Vídeo do estado',
+  comprovante_peca: 'Comprovante da peça',
+  comprovante_pagamento: 'Comprovante de pagamento',
+  os_assinada: 'OS de entrada assinada',
+  entrega_assinada: 'Ordem de entrega assinada'
+};
+const MAX_ANEXO = 12 * 1024 * 1024;
+const anexosLigados = () => ANEXOS_URL && ANEXOS_URL !== 'PREENCHER';
+
+function lerComoDataUrl(arquivo) {
+  return new Promise((ok, erro) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result));
+    r.onerror = () => erro(new Error('não deu para ler o arquivo'));
+    r.readAsDataURL(arquivo);
+  });
+}
+
+// foto grande vira JPEG de até 1600 px: sobe rápido e ocupa pouco no Drive
+function reduzirFoto(dataUrl) {
+  return new Promise(ok => {
+    const img = new Image();
+    img.onload = () => {
+      const maior = Math.max(img.width, img.height);
+      if (!maior) return ok(dataUrl);
+      const escala = Math.min(1, 1600 / maior);
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * escala); c.height = Math.round(img.height * escala);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      try { ok(c.toDataURL('image/jpeg', 0.82)); } catch (e) { ok(dataUrl); }
+    };
+    img.onerror = () => ok(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+function chamarAnexos(corpo) {
+  if (!anexosLigados()) return Promise.reject(new Error('os anexos ainda não foram configurados'));
+  return Promise.resolve(auth.currentUser.getIdToken()).then(token =>
+    fetch(ANEXOS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ idToken: token, uid: EU.uid }, corpo))
+    }).then(r => r.json())
+  ).then(r => {
+    if (!r || !r.ok) throw new Error((r && r.erro) || 'o Drive recusou o pedido');
+    return r;
+  });
+}
+
+function enviarAnexo(o, tipo, arquivo, aoAndar) {
+  const ehFoto = /^image\//.test(arquivo.type);
+  if (arquivo.size > MAX_ANEXO) return Promise.reject(new Error('arquivo grande demais (máximo 12 MB)'));
+  aoAndar('lendo o arquivo…');
+  return lerComoDataUrl(arquivo)
+    .then(dataUrl => (ehFoto ? reduzirFoto(dataUrl) : dataUrl))
+    .then(dataUrl => {
+      const virgula = dataUrl.indexOf(',');
+      const mime = (dataUrl.slice(5, dataUrl.indexOf(';')) || arquivo.type || 'application/octet-stream');
+      const base64 = dataUrl.slice(virgula + 1);
+      if (base64.length * 0.75 > MAX_ANEXO) throw new Error('arquivo grande demais depois de preparado');
+      aoAndar('enviando para o Drive…');
+      return chamarAnexos({ acao: 'enviar', loja: o.loja, os: o.id, tipo: tipo, nome: arquivo.name, mime: mime, base64: base64 });
+    })
+    .then(r => {
+      aoAndar('registrando na OS…');
+      const item = { tipo: tipo, driveId: r.id, nome: r.nome, em: firebase.database.ServerValue.TIMESTAMP, por: { uid: EU.uid, nome: EU.nome } };
+      if (r.mime) item.mime = r.mime;
+      if (typeof r.bytes === 'number') item.bytes = r.bytes;
+      const chave = novoId('x');
+      return db.ref('os/' + o.loja + '/' + o.id + '/anexos/' + chave).set(item).then(() => chave);
+    });
+}
+
+function bytesEmTexto(n) {
+  if (!n && n !== 0) return '';
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return Math.round(n / 1024) + ' KB';
+  return (n / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB';
+}
+
+// ── TELAS ───────────────────────────────────────────────────────────────────
+function telaEmBreve(titulo, texto) {
+  $('conteudo').innerHTML =
+    '<h1>' + esc(titulo) + '</h1><div class="sub">Lojas: ' + lojasDoUsuario() + '</div>' +
+    '<div class="card"><div class="aviso">' + esc(texto) + '</div></div>';
+}
+function telaOS(sub) {
+  sub = sub || [];
+  if (sub[0] === 'abrir') return telaAbrirOS();
+  if (sub.length >= 2) return telaDetalheOS(sub[0], sub[1]);
+  return telaListaOS();
+}
+
+// ── LISTA DE OS ─────────────────────────────────────────────────────────────
+let _os = {};
+function tituloOS() { return EU.perfil === 'tecnico' ? 'Minhas OS' : 'Ordens de serviço'; }
+
+function telaListaOS() {
+  const loja = lojaEscolhida(), ids = idsDasLojas();
+  if (!loja) {
+    $('conteudo').innerHTML = '<h1>' + esc(tituloOS()) + '</h1>' +
+      '<div class="card"><div class="aviso">Nenhuma loja está liberada no seu acesso. Peça ao admin para marcar a loja no seu cadastro.</div></div>';
+    return;
+  }
+  $('conteudo').innerHTML =
+    '<h1>' + esc(tituloOS()) + '</h1>' +
+    '<div class="sub">As ordens de serviço da loja, da mais nova para a mais antiga.</div>' +
+    '<div class="card"><div class="linha">' +
+      '<div class="campo" style="flex:0 1 240px"><label class="lb" for="os-loja">Loja</label>' +
+      (ids.length > 1
+        ? '<select class="fi" id="os-loja">' + ids.map(l => '<option value="' + l + '"' + (l === loja ? ' selected' : '') + '>' + esc(LOJAS[l]) + '</option>').join('') + '</select>'
+        : '<div class="fi" id="os-loja" style="display:flex;align-items:center">' + esc(LOJAS[loja]) + '</div>') +
+      '</div>' +
+      '<div class="campo" style="flex:0 1 200px"><label class="lb" for="os-busca">Buscar</label>' +
+      '<input class="fi" id="os-busca" placeholder="número ou cliente" autocomplete="off"></div>' +
+      '<div class="campo" style="flex:0 1 200px"><label class="lb" for="os-situacao">Situação</label>' +
+      '<select class="fi" id="os-situacao"><option value="andamento">Em andamento</option><option value="todas">Todas</option>' +
+      Object.keys(STATUS).map(st => '<option value="' + st + '">' + esc(STATUS[st].nome) + '</option>').join('') + '</select></div>' +
+      (EU.perfil === 'tecnico' ? '<div class="campo" style="flex:0 1 auto"><span class="lb">Técnico</span>' +
+        '<label class="pick"><input type="checkbox" id="os-minhas"> Só as minhas</label></div>' : '') +
+      (podeAbrirOS() ? '<button class="btn" type="button" data-ir="os/abrir">Abrir OS</button>' : '') +
+    '</div></div>' +
+    '<div class="card"><div id="os-lista">Carregando…</div></div>' +
+    (EU.perfil === 'tecnico' ? '<div class="card"><div class="aviso">Por enquanto aparecem todas as OS das suas lojas. A atribuição por técnico chega junto com o andamento da OS.</div></div>' : '');
+  if (ids.length > 1) $('os-loja').addEventListener('change', ev => { _lojaAtual = ev.target.value; _os = {}; desligarOuvinte(); telaListaOS(); });
+  $('os-busca').addEventListener('input', desenharListaOS);
+  $('os-situacao').addEventListener('change', desenharListaOS);
+  if ($('os-minhas')) $('os-minhas').addEventListener('change', desenharListaOS);
+  const ref = db.ref('os/' + loja);
+  const cb = ref.on('value', snap => { _os = snap.val() || {}; desenharListaOS(); }, e => {
+    $('os-lista').textContent = 'Não foi possível ler as OS: ' + ((e && e.message) || 'erro');
+  });
+  ouvinteAtual = () => ref.off('value', cb);
+}
+
+function desenharListaOS() {
+  const el = $('os-lista'); if (!el) return;
+  const busca = ($('os-busca') ? $('os-busca').value : '').trim().toLowerCase();
+  const situacao = $('os-situacao') ? $('os-situacao').value : 'todas';
+  const soMinhas = $('os-minhas') && $('os-minhas').checked;
+  let linhas = Object.keys(_os).map(id => Object.assign({ id: id }, _os[id])).sort((a, b) => (b.seq || 0) - (a.seq || 0));
+  if (situacao === 'andamento') linhas = linhas.filter(o => emAndamento(o));
+  else if (situacao !== 'todas') linhas = linhas.filter(o => o.status === situacao);
+  if (soMinhas) linhas = linhas.filter(o => o.tecnico && o.tecnico.uid === EU.uid);
+  if (busca) linhas = linhas.filter(o =>
+    String(o.numero || '').toLowerCase().indexOf(busca) >= 0 ||
+    String((o.cliente || {}).nome || '').toLowerCase().indexOf(busca) >= 0);
+  if (!linhas.length) {
+    el.innerHTML = Object.keys(_os).length
+      ? '<p style="margin:0">Nenhuma OS nesse filtro.</p>'
+      : '<p style="margin:0 0 4px">Nenhuma OS aberta nesta loja ainda.</p>' + (podeAbrirOS() ? '<p class="nota">Use o botão “Abrir OS” para registrar a primeira.</p>' : '');
+    return;
+  }
+  el.innerHTML = '<table class="t"><thead><tr><th scope="col">Número</th><th scope="col">Cliente</th><th scope="col">Aparelho</th><th scope="col">Técnico</th><th scope="col">Prazo</th><th scope="col">Situação</th></tr></thead><tbody>' +
+    linhas.map(o => '<tr class="clicavel" data-ir="os/' + esc(o.loja) + '/' + esc(o.id) + '">' +
+      '<td style="font-weight:600">' + esc(o.numero) + '</td>' +
+      '<td>' + esc((o.cliente || {}).nome) + '</td>' +
+      '<td>' + esc((o.aparelho || {}).modelo) + '</td>' +
+      '<td>' + (o.tecnico ? esc(o.tecnico.nome) : '<span style="color:#5E5E5A">—</span>') + '</td>' +
+      '<td>' + esc(dataBr(o.prazo)) + '</td>' +
+      '<td>' + chipStatus(o.status) + '</td></tr>').join('') +
+    '</tbody></table>';
+}
+
+// ── ABERTURA DA OS ──────────────────────────────────────────────────────────
+function telaAbrirOS() {
+  if (!podeAbrirOS()) { navegar('os'); return; }
+  const loja = lojaEscolhida(), ids = idsDasLojas();
+  if (!loja) { navegar('os'); return; }
+  $('conteudo').innerHTML = '<div class="migalha"><a href="#os" data-ir="os">Ordens de serviço</a> / Abrir OS</div>' +
+    '<h1>Abrir ordem de serviço</h1><div class="card">Carregando as tags de serviço…</div>';
+  const naTela = telaAindaAberta();
+  db.ref('tags').once('value').then(snap => {
+    if (!naTela()) return;
+    const tags = snap.val() || {};
+    const ativas = Object.keys(tags).filter(id => tags[id] && tags[id].ativo === true);
+    if (!ativas.length) {
+      $('conteudo').innerHTML = '<div class="migalha"><a href="#os" data-ir="os">Ordens de serviço</a> / Abrir OS</div><h1>Abrir ordem de serviço</h1>' +
+        '<div class="card"><div class="aviso">Nenhuma tag de serviço cadastrada. O admin precisa cadastrar as tags em “Tags de serviço” antes de abrir OS.</div></div>';
+      return;
+    }
+    desenharFormOS(loja, ids, tags, ativas);
+  }).catch(e => {
+    if (!naTela()) return;
+    $('conteudo').innerHTML = '<div class="card">Não foi possível ler as tags: ' + esc((e && e.message) || 'erro') + '</div>';
+  });
+}
+
+function desenharFormOS(loja, ids, tags, ativas) {
+  const grupo = (comPeca) => {
+    const lista = ativas.filter(id => !!tags[id].exigePeca === comPeca);
+    if (!lista.length) return '';
+    return '<div class="grupo-tit">' + (comPeca ? 'Com peça <span>(exigem comprovante da peça para fechar)</span>' : 'Sem peça <span>(não exigem comprovante da peça)</span>') + '</div>' +
+      '<div class="grupo">' + lista.map(id =>
+        '<label class="pick"><input type="checkbox" name="os-tag" value="' + esc(id) + '"> ' + esc(tags[id].nome) + '</label>').join('') + '</div>';
+  };
+  $('conteudo').innerHTML =
+    '<div class="migalha"><a href="#os" data-ir="os">Ordens de serviço</a> / Abrir OS</div>' +
+    '<h1>Abrir ordem de serviço</h1>' +
+    '<form id="os-form" autocomplete="off"><div class="colunas">' +
+      '<div class="principal">' +
+        '<div class="card"><h2>Cliente</h2>' +
+          '<div class="row">' +
+            '<div><label class="lb" for="c-nome">Nome completo</label><input class="fi" id="c-nome" maxlength="80"></div>' +
+            '<div><label class="lb" for="c-doc">CPF ou RG</label><input class="fi" id="c-doc" maxlength="30" inputmode="numeric"></div>' +
+          '</div>' +
+          '<div class="row" style="margin-bottom:0">' +
+            '<div><label class="lb" for="c-tel">Telefone com DDD</label><input class="fi" id="c-tel" maxlength="20" inputmode="tel"></div>' +
+            '<div><label class="lb" for="c-mail">E-mail <small>(opcional)</small></label><input class="fi" id="c-mail" maxlength="120" inputmode="email"></div>' +
+          '</div>' +
+          '<p class="nota">CPF ou RG e e-mail ficam guardados à parte, onde o técnico não enxerga.</p>' +
+        '</div>' +
+        '<div class="card"><h2>Aparelho</h2>' +
+          '<div class="row">' +
+            '<div><label class="lb" for="a-mod">Marca e modelo</label><input class="fi" id="a-mod" maxlength="60"></div>' +
+            '<div><label class="lb" for="a-def">Defeito relatado pelo cliente</label><input class="fi" id="a-def" maxlength="300"></div>' +
+          '</div>' +
+          '<label class="lb" for="a-est">Estado em que o aparelho foi entregue <small>(se liga ou não, trincas, arranhões, amassados, botões, câmera, umidade)</small></label>' +
+          '<textarea class="fi" id="a-est" maxlength="1500" style="min-height:110px"></textarea>' +
+          '<div class="aviso" style="margin-top:14px">Senha, PIN ou padrão de desbloqueio: o cliente escreve ou desenha no papel da OS. O sistema não guarda esse dado.</div>' +
+          '<p class="nota">Fotos e vídeo do estado entram logo depois de abrir, na aba Anexos da OS.</p>' +
+        '</div>' +
+        '<div class="card"><h2>Atendimento</h2>' +
+          '<label class="lb" for="t-ana">Análise inicial <small>(opcional)</small></label>' +
+          '<textarea class="fi" id="t-ana" maxlength="1000" style="margin-bottom:16px"></textarea>' +
+          '<div class="lb">Tags de serviço <small>(escolha uma ou mais)</small></div>' +
+          grupo(true) + grupo(false) +
+          '<div class="row">' +
+            '<div><label class="lb" for="t-orc">Orçamento (R$)</label><input class="fi" id="t-orc" inputmode="decimal" placeholder="0,00"></div>' +
+            '<div><label class="lb" for="t-prazo">Prazo de entrega</label><input class="fi" id="t-prazo" type="date" value="' + esc(prazoPadrao()) + '"></div>' +
+          '</div>' +
+          '<div class="row" style="margin-bottom:0">' +
+            '<div><label class="lb" for="t-sinal">Sinal recebido (R$) <small>(opcional)</small></label><input class="fi" id="t-sinal" inputmode="decimal" placeholder="0,00"></div>' +
+            '<div><label class="lb" for="t-forma">Forma do sinal</label><select class="fi" id="t-forma">' +
+              Object.keys(FORMAS).map(f => '<option value="' + f + '">' + esc(FORMAS[f]) + '</option>').join('') + '</select></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="lado">' +
+        '<div class="card card-escuro">' +
+          '<div class="lb" style="margin-bottom:10px">Esta OS</div>' +
+          (ids.length > 1
+            ? '<select class="fi" id="os-loja-nova" style="margin-bottom:12px">' + ids.map(l => '<option value="' + l + '"' + (l === loja ? ' selected' : '') + '>' + esc(LOJAS[l]) + '</option>').join('') + '</select>'
+            : '<div style="font-size:15px;margin-bottom:12px">Loja: ' + esc(LOJAS[loja]) + '</div>') +
+          '<div style="font-size:14px;line-height:1.7;color:#D6D4CE">Atendente: ' + esc(EU.nome) + '<br>Número e data: gerados ao abrir</div>' +
+        '</div>' +
+        '<div class="card" style="background:#FDEBDD;border-color:#F2B98F">' +
+          '<div style="font-weight:700;margin-bottom:6px">Acessórios, chip e cartão de memória</div>' +
+          '<div style="font-size:14px;line-height:1.55;margin-bottom:14px">Não ficam com a loja. Devolva ao cliente antes de receber o aparelho; isso consta no termo da OS.</div>' +
+          '<label class="pick" style="background:#fff"><input type="checkbox" id="t-acess"> Devolvi tudo ao cliente</label>' +
+        '</div>' +
+        '<div class="card">' +
+          '<button class="btn" type="submit" id="os-salvar" style="width:100%">Abrir OS</button>' +
+          '<p class="erro" id="os-erro" role="alert"></p>' +
+          '<p class="nota">A OS abre com cliente, aparelho, estado, ao menos uma tag e o prazo preenchidos. A impressão da OS e da ordem de entrega chega na próxima etapa.</p>' +
+        '</div>' +
+      '</div>' +
+    '</div></form>';
+  $('os-form').addEventListener('submit', abrirOS);
+  $('conteudo').querySelectorAll('.pick').forEach(l => {
+    const cx = l.querySelector('input');
+    const pinta = () => l.classList.toggle('marcada', cx.checked);
+    cx.addEventListener('change', pinta); pinta();
+  });
+  if (ids.length > 1) $('os-loja-nova').addEventListener('change', ev => { _lojaAtual = ev.target.value; });
+}
+
+function prazoPadrao() {
+  const d = new Date(); d.setDate(d.getDate() + 3);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function abrirOS(ev) {
+  ev.preventDefault();
+  const erro = m => { $('os-erro').textContent = m; };
+  const loja = $('os-loja-nova') ? $('os-loja-nova').value : lojaEscolhida();
+  if (idsDasLojas().indexOf(loja) < 0) return erro('Loja inválida para o seu acesso.');
+  const nome = $('c-nome').value.trim().replace(/\s+/g, ' ');
+  const doc = $('c-doc').value.trim(), tel = $('c-tel').value.trim(), mail = $('c-mail').value.trim();
+  const modelo = $('a-mod').value.trim(), defeito = $('a-def').value.trim(), estado = $('a-est').value.trim();
+  const analise = $('t-ana').value.trim();
+  const tags = {};
+  $('conteudo').querySelectorAll('input[name=os-tag]:checked').forEach(c => { tags[c.value] = true; });
+  const orc = centavosDe($('t-orc').value), sinal = centavosDe($('t-sinal').value);
+  const prazo = $('t-prazo').value;
+
+  if (nome.length < 2) return erro('Digite o nome do cliente.');
+  const docLimpo = documentoValido(doc);
+  if (!docLimpo) return erro('CPF ou RG inválido. Se for CPF, confira os números; se for RG, digite ao menos 5 caracteres.');
+  const telLimpo = telefoneValido(tel);
+  if (!telLimpo) return erro('Telefone inválido. Digite com DDD, por exemplo (22) 90000-0000.');
+  if (mail && (mail.indexOf('@') < 0 || mail.length < 5)) return erro('E-mail inválido. Deixe em branco se o cliente não tiver.');
+  if (modelo.length < 2) return erro('Digite a marca e o modelo do aparelho.');
+  if (defeito.length < 2) return erro('Digite o defeito relatado pelo cliente.');
+  if (estado.length < 2) return erro('Descreva o estado em que o aparelho foi entregue.');
+  if (!Object.keys(tags).length) return erro('Marque ao menos uma tag de serviço.');
+  if (orc === null) return erro('Orçamento inválido. Use o formato 280,00.');
+  if (sinal === null) return erro('Sinal inválido. Use o formato 50,00.');
+  if (sinal > 0 && orc > 0 && sinal > orc) return erro('O sinal não pode ser maior que o orçamento.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(prazo)) return erro('Escolha o prazo de entrega.');
+  if (prazo < hojeIso()) return erro('O prazo de entrega não pode ser uma data que já passou.');
+  erro('');
+
+  const btn = $('os-salvar'); btn.disabled = true; btn.textContent = 'Abrindo…';
+  const ano = new Date().getFullYear();
+  proximoNumero(loja, ano).then(seq => {
+    const id = ano + '-' + String(seq).padStart(4, '0');
+    const os = {
+      numero: PREFIXO[loja] + '-' + id, seq: seq, ano: ano, loja: loja, status: 'aberta',
+      criadaEm: firebase.database.ServerValue.TIMESTAMP,
+      criadaPor: { uid: EU.uid, nome: EU.nome },
+      cliente: { nome: nome, telefone: telLimpo },
+      aparelho: { modelo: modelo, defeito: defeito, estado: estado },
+      tags: tags, orcamentoCent: orc, prazo: prazo,
+      acessoriosDevolvidos: $('t-acess').checked
+    };
+    if (analise) os.analise = analise;
+    if (sinal > 0) os.sinal = { valorCent: sinal, forma: $('t-forma').value };
+    // o orçamento da abertura já entra na lista, para o histórico de valores ficar completo
+    os.orcamentos = {};
+    os.orcamentos[novoId('o')] = {
+      valorCent: orc, motivo: 'Orçamento da abertura', prazo: prazo,
+      em: firebase.database.ServerValue.TIMESTAMP, por: { uid: EU.uid, nome: EU.nome }
+    };
+    const sens = { doc: docLimpo };
+    if (mail) sens.email = mail;
+    const mapa = {};
+    mapa['os/' + loja + '/' + id] = os;
+    mapa['os_sensivel/' + loja + '/' + id] = sens;
+    return db.ref().update(mapa).then(() => {
+      aviso('OS ' + os.numero + ' aberta.');
+      navegar('os/' + loja + '/' + id);
+    });
+  }).catch(e => {
+    btn.disabled = false; btn.textContent = 'Abrir OS';
+    erro('Não deu para abrir a OS: ' + ((e && e.message) || 'erro'));
+  });
+}
+
+// o contador de cada loja anda de um em um; a transação evita dois números iguais
+function proximoNumero(loja, ano) {
+  return db.ref('contadores/' + loja + '/' + ano).transaction(n => (n || 0) + 1).then(r => {
+    if (!r.committed) throw new Error('não foi possível reservar o número da OS');
+    return r.snapshot.val();
+  });
+}
+
+// ── DETALHE DA OS ───────────────────────────────────────────────────────────
+let _abaOS = 'resumo';
+let _osAberta = null, _sensAberta = null, _podeVerSens = false;
+
+function telaDetalheOS(loja, id) {
+  if (idsDasLojas().indexOf(loja) < 0) { navegar('os'); return; }
+  _abaOS = 'resumo'; _osAberta = null; _sensAberta = {}; _podeVerSens = false;
+  $('conteudo').innerHTML = '<div class="migalha"><a href="#os" data-ir="os">Ordens de serviço</a> / OS</div><div class="card">Carregando…</div>';
+  const naTela = telaAindaAberta();
+  // CPF, RG e e-mail só para quem pode ver: o técnico nem chega a pedir
+  const sens = podeVerCliente()
+    ? db.ref('os_sensivel/' + loja + '/' + id).once('value').then(s2 => { _podeVerSens = true; return s2.val() || {}; }).catch(() => ({}))
+    : Promise.resolve({});
+  const tags = Object.keys(_tags).length ? Promise.resolve(_tags) : db.ref('tags').once('value').then(s2 => (_tags = s2.val() || {})).catch(() => ({}));
+  Promise.all([sens, tags]).then(([sv]) => {
+    if (!naTela()) return;
+    _sensAberta = sv;
+    const ref = db.ref('os/' + loja + '/' + id);
+    const cb = ref.on('value', snap => {
+      if (!naTela()) return;
+      const o = snap.val();
+      if (!o) { $('conteudo').innerHTML = '<div class="card">OS não encontrada.</div>'; return; }
+      _osAberta = Object.assign({ loja: loja, id: id }, o);
+      desenharDetalheOS();
+    }, e => {
+      if (naTela()) $('conteudo').innerHTML = '<div class="card">Não foi possível ler a OS: ' + esc((e && e.message) || 'erro') + '</div>';
+    });
+    ouvinteAtual = () => ref.off('value', cb);
+  });
+}
+
+// guarda o que a pessoa já digitou, para o redesenho (a OS é lida ao vivo) não apagar
+function camposAbertos() {
+  const v = {};
+  ['os-obs', 'os-serv', 'os-orc-valor', 'os-orc-motivo', 'os-orc-prazo', 'os-motivo',
+   'os-vf-valor', 'os-vf-obs', 'os-pc-nome', 'os-pc-custo', 'os-pg-valor', 'os-pg-data',
+   'os-pg-transacao', 'os-doc', 'os-anx-peca-nome', 'os-anx-peca-valor'].forEach(i => { const e = $(i); if (e) v[i] = e.value; });
+  return v;
+}
+function devolverCampos(v) { Object.keys(v).forEach(i => { const e = $(i); if (e && !e.value) e.value = v[i]; }); }
+
+function desenharDetalheOS() {
+  const o = _osAberta, guardado = camposAbertos();
+  const lista = (no, ordem) => Object.keys(no || {}).map(k => Object.assign({ k: k }, no[k])).sort((a, b) => (ordem || 1) * ((a.em || 0) - (b.em || 0)));
+  const tagsNomes = Object.keys(o.tags || {}).map(id => (_tags[id] && _tags[id].nome) || id);
+  const dado = (rotulo, valor) => '<div><dt>' + esc(rotulo) + '</dt><dd>' + esc(valor || '—') + '</dd></div>';
+  const orcs = lista(o.orcamentos);
+  const abas = [['resumo', 'Resumo'], ['orcamentos', 'Orçamentos'], ['fechamento', 'Fechamento'], ['observacoes', 'Observações'], ['anexos', 'Anexos'], ['historico', 'Histórico']];
+
+  let painel = '';
+  if (_abaOS === 'resumo') {
+    painel =
+      (podeVerCliente()
+        ? '<div class="card"><h2>Documentos do cliente</h2>' +
+          '<div class="linha">' +
+            '<button class="btn btn-linha" type="button" id="os-imp-entrada">Imprimir Ordem de Serviço</button>' +
+            (o.entrega || o.fechamento
+              ? '<button class="btn btn-linha" type="button" id="os-imp-entrega">Imprimir Ordem de Entrega</button>' : '') +
+          '</div>' +
+          '<p class="nota">Folha A4. A Ordem de Serviço é a que o cliente assina ao deixar o aparelho.</p></div>'
+        : '') +
+      '<div class="card"><h2>Cliente</h2><dl class="dados">' +
+        dado('Nome', (o.cliente || {}).nome) + dado('Telefone', (o.cliente || {}).telefone) +
+        (_podeVerSens ? dado('CPF ou RG', _sensAberta.doc) + dado('E-mail', _sensAberta.email)
+                      : '<div><dt>CPF ou RG</dt><dd style="color:#5E5E5A">não aparece para o seu perfil</dd></div>') +
+      '</dl></div>' +
+      '<div class="card"><h2>Aparelho e estado na entrada</h2><dl class="dados">' +
+        dado('Marca e modelo', (o.aparelho || {}).modelo) + dado('Defeito relatado', (o.aparelho || {}).defeito) +
+      '</dl><div style="margin-top:16px"><dt style="font-size:12.5px;color:#5E5E5A;margin-bottom:2px">Estado registrado</dt>' +
+        '<div style="white-space:pre-wrap">' + esc((o.aparelho || {}).estado) + '</div></div>' +
+        '<p class="nota">Acessórios e chip: ' + (o.acessoriosDevolvidos ? 'devolvidos ao cliente na entrada.' : 'não marcados como devolvidos.') + '</p></div>' +
+      '<div class="card"><h2>Serviço</h2>' +
+        '<div style="margin-bottom:12px">' + tagsNomes.map(n => '<span class="tag">' + esc(n) + '</span>').join('') + '</div>' +
+        '<dl class="dados">' +
+          dado('Valor válido (último orçamento)', 'R$ ' + reais(o.orcamentoCent)) +
+          dado('Prazo', dataBr(o.prazo)) +
+          dado('Técnico', o.tecnico ? o.tecnico.nome : 'ainda sem técnico') +
+          dado('Sinal', o.sinal ? 'R$ ' + reais(o.sinal.valorCent) + ' em ' + (FORMAS[o.sinal.forma] || o.sinal.forma) : 'nenhum') +
+        '</dl>' +
+        (o.analise ? '<div style="margin-top:16px"><dt style="font-size:12.5px;color:#5E5E5A;margin-bottom:2px">Análise inicial, na abertura</dt><div style="white-space:pre-wrap">' + esc(o.analise) + '</div></div>' : '') +
+        (o.servicoFeito ? '<div style="margin-top:16px"><dt style="font-size:12.5px;color:#5E5E5A;margin-bottom:2px">Serviço realizado, escrito por ' + esc(o.servicoFeito.por.nome) + ' em ' + esc(dataHoraBr(o.servicoFeito.em)) + '</dt><div style="white-space:pre-wrap">' + esc(o.servicoFeito.texto) + '</div></div>' : '') +
+      '</div>' +
+      (o.saida ? '<div class="card"><h2>' + esc(nomeStatus(o.saida.tipo)) + '</h2><dl class="dados">' +
+        dado('Motivo', o.saida.motivo) + dado('Quem', o.saida.por.nome) + dado('Quando', dataHoraBr(o.saida.em)) + '</dl></div>' : '') +
+      '<div class="card"><h2>Fechamento</h2><dl class="dados">' +
+        dado('Valor final', (typeof o.valorFinalCent === 'number' ? 'R$ ' + reais(o.valorFinalCent) : 'ainda não confirmado')) +
+        dado('Já pago', 'R$ ' + reais(totalPagoCent(o))) +
+        dado('DOC da venda', o.docVenda) +
+        dado('Entrega registrada', o.entrega ? dataHoraBr(o.entrega.em) + ' por ' + o.entrega.por.nome : 'ainda não') +
+      '</dl><p class="nota">As peças, os pagamentos e os dois passos da entrega ficam na aba Fechamento.</p></div>';
+  } else if (_abaOS === 'orcamentos') {
+    painel = '<div class="card"><h2>Orçamentos lançados</h2>' +
+      '<table class="t"><thead><tr><th scope="col">Quando</th><th scope="col" style="width:40%">Motivo</th><th scope="col">Quem</th><th scope="col" style="text-align:right">Valor</th><th scope="col">Prazo</th></tr></thead><tbody>' +
+      // OS aberta antes desta versão não tem o orçamento inicial na lista; a linha diz isso em vez de sumir com ele
+      (orcs.length && orcs[0].motivo === 'Orçamento da abertura' ? '' :
+        '<tr><td class="quando">' + esc(dataHoraBr(o.criadaEm)) + '</td><td>Orçamento da abertura</td><td>' + esc((o.criadaPor || {}).nome) + '</td>' +
+        (orcs.length
+          ? '<td style="text-align:right;color:#5E5E5A">não registrado</td><td>—</td></tr>'
+          : '<td style="text-align:right;font-weight:700">R$ ' + reais(o.orcamentoCent) + '</td><td>' + esc(dataBr(o.prazo)) + '</td></tr>')) +
+      orcs.map((b, i) => '<tr><td class="quando">' + esc(dataHoraBr(b.em)) + '</td><td>' + esc(b.motivo) + '</td><td>' + esc(b.por.nome) + '</td>' +
+        '<td class="num" style="text-align:right' + (i === orcs.length - 1 ? ';font-weight:700' : ';color:#5E5E5A') + '">R$ ' + reais(b.valorCent) + '</td>' +
+        '<td class="quando">' + esc(b.prazo ? dataBr(b.prazo) : '—') + '</td></tr>').join('') +
+      '</tbody></table>' +
+      '<p class="nota">Vale o último lançado. O sistema não registra a resposta do cliente; nenhum orçamento se apaga.</p>' +
+      (podeMexerNaOS(o) && emAndamento(o) ? '<div style="margin-top:18px"><h2>Lançar orçamento novo</h2>' +
+        '<form class="linha" id="os-orc-form" autocomplete="off">' +
+        '<div class="campo" style="flex:0 1 160px"><label class="lb" for="os-orc-valor">Valor (R$)</label><input class="fi" id="os-orc-valor" inputmode="decimal" placeholder="0,00"></div>' +
+        '<div class="campo"><label class="lb" for="os-orc-motivo">Motivo</label><input class="fi" id="os-orc-motivo" maxlength="300" placeholder="por que o valor mudou"></div>' +
+        '<div class="campo" style="flex:0 1 190px"><label class="lb" for="os-orc-prazo">Prazo novo <small>(opcional)</small></label><input class="fi" id="os-orc-prazo" type="date"></div>' +
+        '<button class="btn" type="submit">Lançar</button></form><p class="erro" id="os-orc-erro" role="alert"></p></div>' : '') +
+      '</div>';
+  } else if (_abaOS === 'fechamento') {
+    painel = painelFechamento(o, lista);
+  } else if (_abaOS === 'observacoes') {
+    const obs = lista(o.observacoes, -1);
+    painel = '<div class="card"><h2>Observações</h2>' +
+      (obs.length ? obs.map(b => '<div class="nota-bloco"><small>' + esc(b.por.nome) + ' · ' + esc(dataHoraBr(b.em)) + '</small>' + esc(b.texto) + '</div>').join('')
+                  : '<p style="margin:0 0 4px">Nenhuma observação ainda.</p>') +
+      (podeMexerNaOS(o) ? '<form id="os-obs-form" autocomplete="off" style="margin-top:16px">' +
+        '<label class="lb" for="os-obs">Nova observação</label>' +
+        '<textarea class="fi" id="os-obs" maxlength="1000" style="min-height:84px"></textarea>' +
+        '<div style="margin-top:12px"><button class="btn" type="submit">Adicionar observação</button></div>' +
+        '<p class="erro" id="os-obs-erro" role="alert"></p>' +
+        '<p class="nota">Observações não se editam nem se apagam; ficam com nome e hora.</p></form>' : '') +
+      '</div>';
+  } else if (_abaOS === 'anexos') {
+    const anx = lista(o.anexos, -1);
+    painel = '<div class="card"><h2>Anexos</h2>' +
+      (anexosLigados() ? '' : '<div class="aviso" style="margin-bottom:16px">O envio de arquivos ainda não foi configurado. Siga a parte “Anexos no Google Drive” do LEIA-ME e cole o endereço do Apps Script em <code>ANEXOS_URL</code>.</div>') +
+      (anx.length
+        ? '<table class="t"><thead><tr><th scope="col">Tipo</th><th scope="col">Quem anexou</th><th scope="col" class="quando">Quando</th><th scope="col">Arquivo</th></tr></thead><tbody>' +
+          anx.map(a => '<tr data-anexo="' + esc(a.k) + '"><td>' + esc(TIPOS_ANEXO[a.tipo] || a.tipo) +
+            (pecaDoAnexo(o, a.k) ? '<div class="nota">' + esc(pecaDoAnexo(o, a.k).nome) + ' · R$ ' +
+              reais(pecaDoAnexo(o, a.k).custoCent) + '</div>' : '') + '</td><td>' + esc(a.por.nome) + '</td>' +
+            '<td class="quando">' + esc(dataHoraBr(a.em)) + '</td>' +
+            '<td><button class="btn btn-linha btn-peq" type="button" data-ver-anexo="' + esc(a.k) + '">Abrir</button>' +
+            '<span class="nota" style="margin-left:8px">' + esc(bytesEmTexto(a.bytes)) + '</span></td></tr>').join('') +
+          '</tbody></table><div id="os-anexo-vendo" style="margin-top:16px"></div>'
+        : '<p style="margin:0 0 4px">Nenhum arquivo anexado ainda.</p>') +
+      (podeMexerNaOS(o) && anexosLigados()
+        ? '<div style="margin-top:18px"><h2>Anexar arquivo</h2>' +
+          '<form class="linha" id="os-anx-form" autocomplete="off">' +
+          '<div class="campo" style="flex:0 1 240px"><label class="lb" for="os-anx-tipo">Tipo</label>' +
+          '<select class="fi" id="os-anx-tipo">' + Object.keys(TIPOS_ANEXO).map(t => '<option value="' + t + '">' + esc(TIPOS_ANEXO[t]) + '</option>').join('') + '</select></div>' +
+          '<div class="campo"><label class="lb" for="os-anx-arquivo">Arquivo <small>(foto, vídeo curto ou PDF, até 12 MB)</small></label>' +
+          '<input class="fi" id="os-anx-arquivo" type="file" accept="image/*,video/*,application/pdf"></div>' +
+          '<button class="btn" type="submit" id="os-anx-enviar">Anexar</button></form>' +
+          // comprovante de peça já traz a peça junto: o que foi comprado e quanto custou
+          '<div id="os-anx-peca" hidden><div class="linha">' +
+            '<div class="campo"><label class="lb" for="os-anx-peca-nome">Qual peça</label>' +
+            '<input class="fi" id="os-anx-peca-nome" maxlength="80" placeholder="tela, bateria, dock de carga…"></div>' +
+            '<div class="campo" style="flex:0 1 160px"><label class="lb" for="os-anx-peca-valor">Valor pago (R$)</label>' +
+            '<input class="fi" id="os-anx-peca-valor" inputmode="decimal" placeholder="0,00"></div>' +
+          '</div><p class="nota">A peça entra na OS junto com o comprovante. Metade do custo é descontada do técnico no acerto.</p></div>' +
+          '<p class="erro" id="os-anx-erro" role="alert"></p><p class="nota" id="os-anx-andando"></p>' +
+          '<p class="nota">Os arquivos ficam numa pasta privada do Drive da empresa; aqui fica só a referência. Fotos são reduzidas antes de subir. Anexo não se apaga.</p></div>'
+        : '') +
+      '</div>';
+  } else {
+    const hist = lista(o.historico, -1);
+    painel = '<div class="card"><h2>Histórico</h2>' +
+      '<table class="t"><thead><tr><th scope="col">Quando</th><th scope="col">Quem</th><th scope="col">O que mudou</th></tr></thead><tbody>' +
+      hist.map(h => '<tr><td>' + esc(dataHoraBr(h.em)) + '</td><td>' + esc(h.por.nome) + '</td><td>' + esc(h.texto) + '</td></tr>').join('') +
+      '<tr><td>' + esc(dataHoraBr(o.criadaEm)) + '</td><td>' + esc((o.criadaPor || {}).nome) + '</td><td>OS aberta</td></tr>' +
+      '</tbody></table><p class="nota">O histórico não se apaga.</p></div>';
+  }
+
+  $('conteudo').innerHTML =
+    '<div class="migalha"><a href="#os" data-ir="os">Ordens de serviço</a> / ' + esc(o.numero) + '</div>' +
+    '<h1>' + esc(o.numero) + ' <span style="vertical-align:middle;font-size:13px">' + chipStatus(o.status) + '</span></h1>' +
+    '<div class="sub">' + esc((o.aparelho || {}).modelo) + ' · ' + esc((o.cliente || {}).nome) + ' · ' + esc(LOJAS[o.loja] || o.loja) +
+      ' · aberta em ' + esc(dataHoraBr(o.criadaEm)) + ' por ' + esc((o.criadaPor || {}).nome) + '</div>' +
+    '<div class="colunas"><div class="principal">' +
+      '<div class="abas">' + abas.map(a => '<button type="button" data-aba-os="' + a[0] + '"' + (a[0] === _abaOS ? ' aria-current="page"' : '') + '>' + a[1] + '</button>').join('') + '</div>' +
+      painel +
+    '</div><div class="lado lado-primeiro">' + cardAndamento(o) + '</div></div>';
+
+  $('conteudo').querySelectorAll('[data-aba-os]').forEach(b => b.addEventListener('click', () => { _abaOS = b.dataset.abaOs; desenharDetalheOS(); }));
+  const f1 = $('os-obs-form'); if (f1) f1.addEventListener('submit', adicionarObservacao);
+  const f2 = $('os-orc-form'); if (f2) f2.addEventListener('submit', lancarOrcamento);
+  const f3 = $('os-acao-form'); if (f3) f3.addEventListener('submit', confirmarAcao);
+  const f4 = $('os-anx-form'); if (f4) f4.addEventListener('submit', anexarArquivo);
+  const tp = $('os-anx-tipo');
+  if (tp) {
+    const mostrarPeca = () => { const d = $('os-anx-peca'); if (d) d.hidden = tp.value !== 'comprovante_peca'; };
+    tp.addEventListener('change', mostrarPeca); mostrarPeca();
+  }
+  const f5 = $('os-vf-form'); if (f5) f5.addEventListener('submit', confirmarValorFinal);
+  const f6 = $('os-pc-form'); if (f6) f6.addEventListener('submit', registrarPeca);
+  const f7 = $('os-pg-form'); if (f7) f7.addEventListener('submit', lancarPagamento);
+  const f8 = $('os-sn-form'); if (f8) f8.addEventListener('submit', completarSinal);
+  const f9 = $('os-doc-form'); if (f9) f9.addEventListener('submit', gravarDocVenda);
+  const f10 = $('os-fc-form'); if (f10) f10.addEventListener('submit', fecharOS);
+  const b1 = $('os-entrega'); if (b1) b1.addEventListener('click', registrarEntrega);
+  const i1 = $('os-imp-entrada'); if (i1) i1.addEventListener('click', () => imprimirDocumento('entrada'));
+  const i2 = $('os-imp-entrega'); if (i2) i2.addEventListener('click', () => imprimirDocumento('entrega'));
+  const i3 = $('os-imp-entrega2'); if (i3) i3.addEventListener('click', () => imprimirDocumento('entrega'));
+  $('conteudo').querySelectorAll('[data-tirar-pg]').forEach(b => b.addEventListener('click', () => tirarPagamento(b.dataset.tirarPg)));
+  $('conteudo').querySelectorAll('[data-ver-anexo]').forEach(b => b.addEventListener('click', () => verAnexo(b.dataset.verAnexo)));
+  $('conteudo').querySelectorAll('[data-acao-os]').forEach(b => b.addEventListener('click', () => pedirAcao(b.dataset.acaoOs)));
+  devolverCampos(guardado);
+}
+
+// quem pode escrever na OS: o técnico dono (ou sem dono ainda), o vendedor da loja e o admin
+function podeMexerNaOS(o) {
+  if (EU.perfil === 'admin') return true;
+  if (EU.perfil === 'vendedor') return (EU.lojas || {})[o.loja] === true;
+  if (EU.perfil === 'tecnico') return (EU.lojas || {})[o.loja] === true && (!o.tecnico || o.tecnico.uid === EU.uid);
+  return false;
+}
+function podeAndarComOS(o) {
+  if (EU.perfil === 'admin') return true;
+  return EU.perfil === 'tecnico' && (EU.lojas || {})[o.loja] === true && (!o.tecnico || o.tecnico.uid === EU.uid);
+}
+
+let _acaoPedida = null;
+const ACOES = {
+  em_analise:   { rotulo: 'Assumir e pôr em análise', texto: 'Status para Em análise' },
+  em_reparo:    { rotulo: 'Pôr em reparo',            texto: 'Status para Em reparo' },
+  voltar:       { rotulo: 'Voltar para Em reparo',    texto: 'Status de Pronto para Em reparo' },
+  pronto:       { rotulo: 'Marcar serviço concluído', texto: 'Serviço descrito; status para Pronto' },
+  sem_conserto: { rotulo: 'Marcar sem conserto',      texto: 'Status para Sem conserto' },
+  cancelada:    { rotulo: 'Cancelar OS',              texto: 'OS cancelada' },
+  reabrir:      { rotulo: 'Reabrir OS',               texto: 'OS reaberta' }
+};
+// OS fechada volta a ser mexida só pelo admin, e só enquanto o acerto com o técnico não saiu
+const podeReabrir = o => osFechada(o) && EU.perfil === 'admin' && !o.acertoTecnico;
+
+function cardAndamento(o) {
+  if (!emAndamento(o)) {
+    let form = '';
+    if (_acaoPedida === 'reabrir' && podeReabrir(o)) {
+      form = '<form class="card" id="os-acao-form" autocomplete="off" style="border-color:#151515">' +
+        '<h2>Reabrir OS</h2>' +
+        '<p style="margin:0 0 10px">A OS volta para <b>Pronto</b>. A entrega e a folha assinada são desfeitas, e valor, pagamentos, peças e DOC voltam a aceitar correção. Os anexos e o histórico continuam.</p>' +
+        '<label class="lb" for="os-motivo">Motivo <small>(fica no histórico)</small></label>' +
+        '<textarea class="fi" id="os-motivo" maxlength="500" style="min-height:84px"></textarea>' +
+        '<div class="linha" style="margin-top:12px;justify-content:flex-end">' +
+          '<button class="btn btn-linha" type="button" data-acao-os="">Cancelar</button>' +
+          '<button class="btn" type="submit" id="os-acao-ok">Confirmar</button></div>' +
+        '<p class="erro" id="os-acao-erro" role="alert"></p></form>';
+    }
+    return '<div class="card"><h2>Andamento</h2><p style="margin:0">Esta OS está como <b>' + esc(nomeStatus(o.status)) + '</b> e não recebe mais mudanças.</p>' +
+      (osFechada(o) ? '<p class="nota">OS fechada: os dados ficam para consulta e para o acerto do técnico.</p>' : '') +
+      (podeReabrir(o) ? '<button class="btn btn-linha btn-bloco" type="button" data-acao-os="reabrir" style="margin-top:12px">Reabrir OS</button>' : '') +
+      (osFechada(o) && o.acertoTecnico ? '<p class="nota">O técnico já foi pago por esta OS: ela não reabre mais.</p>' : '') +
+      '</div>' + form;
+  }
+  const passos = [];
+  if (podeAndarComOS(o)) {
+    if (o.status === 'aberta') passos.push('em_analise');
+    if (o.status === 'aberta' || o.status === 'em_analise') passos.push('em_reparo');
+    if (o.status === 'em_analise' || o.status === 'em_reparo') passos.push('pronto');
+    if (o.status === 'pronto') passos.push('voltar');
+  }
+  if (podeMexerNaOS(o) && o.status !== 'pronto') passos.push('sem_conserto');
+  if (EU.perfil === 'admin') passos.push('cancelada');
+
+  let form = '';
+  if (_acaoPedida && passos.indexOf(_acaoPedida) >= 0) {
+    const precisaTexto = _acaoPedida === 'pronto', precisaMotivo = _acaoPedida === 'sem_conserto' || _acaoPedida === 'cancelada';
+    form = '<form class="card" id="os-acao-form" autocomplete="off" style="border-color:#151515">' +
+      '<h2>' + esc(ACOES[_acaoPedida].rotulo) + '</h2>' +
+      (precisaTexto ? '<label class="lb" for="os-serv">Serviço realizado <small>(escreva o que foi feito; se não concluiu, descreva o que houve)</small></label>' +
+        '<textarea class="fi" id="os-serv" maxlength="2000" style="min-height:110px">' + esc(o.servicoFeito ? o.servicoFeito.texto : '') + '</textarea>' : '') +
+      (precisaMotivo ? '<label class="lb" for="os-motivo">Motivo <small>(fica no histórico)</small></label>' +
+        '<textarea class="fi" id="os-motivo" maxlength="500" style="min-height:84px"></textarea>' : '') +
+      (!precisaTexto && !precisaMotivo ? '<p style="margin:0 0 12px">Confirma?</p>' : '') +
+      '<div class="linha" style="margin-top:12px;justify-content:flex-end">' +
+        '<button class="btn btn-linha" type="button" data-acao-os="">Cancelar</button>' +
+        '<button class="btn" type="submit" id="os-acao-ok">Confirmar</button></div>' +
+      '<p class="erro" id="os-acao-erro" role="alert"></p></form>';
+  }
+  return '<div class="card"><h2>Andamento</h2>' +
+    '<p style="margin:0 0 14px">Situação: <b>' + esc(nomeStatus(o.status)) + '</b>' + (o.tecnico ? ' · técnico ' + esc(o.tecnico.nome) : ' · sem técnico') + '</p>' +
+    (passos.length
+      ? passos.map(a => '<button class="btn ' + (a === 'cancelada' || a === 'sem_conserto' ? 'btn-linha ' : '') + 'btn-bloco" type="button" data-acao-os="' + a + '">' + esc(ACOES[a].rotulo) + '</button>').join('')
+      : '') +
+    ((o.status === 'pronto' || o.status === 'aguardando_assinatura')
+      ? '<p class="nota" style="margin:' + (passos.length ? '10px 0 0' : '0') + '">' +
+        esc(itensDoFechamento(o).filter(i => !i.ok).length + ' item(ns) na aba Fechamento antes de entregar o aparelho.') + '</p>'
+      : (passos.length ? '' : '<p class="nota" style="margin:0">Nada para fazer aqui com o seu perfil agora.</p>')) +
+    '</div>' + form;
+}
+
+function pedirAcao(acao) { _acaoPedida = acao || null; desenharDetalheOS(); }
+
+function confirmarAcao(ev) {
+  ev.preventDefault();
+  const o = _osAberta, acao = _acaoPedida;
+  const erro = m => { const e = $('os-acao-erro'); if (e) e.textContent = m; };
+  const texto = $('os-serv') ? $('os-serv').value.trim() : '';
+  const motivo = $('os-motivo') ? $('os-motivo').value.trim() : '';
+  if (acao === 'pronto' && texto.length < 2) return erro('Descreva o serviço realizado.');
+  if ((acao === 'sem_conserto' || acao === 'cancelada' || acao === 'reabrir') && motivo.length < 3) return erro('Escreva o motivo.');
+  const btn = $('os-acao-ok'); btn.disabled = true;
+  const agora = firebase.database.ServerValue.TIMESTAMP;
+  const eu = { uid: EU.uid, nome: EU.nome };
+  const novoStatus = acao === 'voltar' ? 'em_reparo' : acao === 'reabrir' ? 'pronto' : acao;
+  const mudancas = { status: novoStatus };
+  // reabrir desfaz os dois passos da entrega na mesma gravação
+  if (acao === 'reabrir') { mudancas.entrega = null; mudancas.fechamento = null; }
+  if (!o.tecnico && EU.perfil === 'tecnico') mudancas.tecnico = eu;
+  if (acao === 'pronto') mudancas.servicoFeito = { texto: texto, em: agora, por: eu };
+  if (acao === 'sem_conserto' || acao === 'cancelada') mudancas.saida = { tipo: novoStatus, motivo: motivo, em: agora, por: eu };
+  mudancas['historico/' + novoId('h')] = { texto: ACOES[acao].texto + (motivo ? ': ' + motivo : ''), em: agora, por: eu };
+  db.ref('os/' + o.loja + '/' + o.id).update(mudancas).then(() => {
+    _acaoPedida = null; aviso(ACOES[acao].rotulo + ': feito.');
+  }).catch(e => { btn.disabled = false; erro(mensagemDeGravacao(e)); });
+}
+
+function lancarOrcamento(ev) {
+  ev.preventDefault();
+  const o = _osAberta;
+  const erro = m => { $('os-orc-erro').textContent = m; };
+  const valor = centavosDe($('os-orc-valor').value), motivo = $('os-orc-motivo').value.trim(), prazo = $('os-orc-prazo').value;
+  if (valor === null) return erro('Valor inválido. Use o formato 380,00.');
+  if (motivo.length < 3) return erro('Escreva o motivo do orçamento novo.');
+  if (prazo && !/^\d{4}-\d{2}-\d{2}$/.test(prazo)) return erro('Prazo inválido.');
+  erro('');
+  const agora = firebase.database.ServerValue.TIMESTAMP, eu = { uid: EU.uid, nome: EU.nome };
+  const item = { valorCent: valor, motivo: motivo, em: agora, por: eu };
+  if (prazo) item.prazo = prazo;
+  const mudancas = { orcamentoCent: valor };
+  if (prazo) mudancas.prazo = prazo;
+  mudancas['orcamentos/' + novoId('o')] = item;
+  mudancas['historico/' + novoId('h')] = { texto: 'Orçamento para R$ ' + reais(valor) + ': ' + motivo, em: agora, por: eu };
+  db.ref('os/' + o.loja + '/' + o.id).update(mudancas).then(() => {
+    ['os-orc-valor', 'os-orc-motivo', 'os-orc-prazo'].forEach(i => { if ($(i)) $(i).value = ''; });
+    aviso('Orçamento lançado.');
+  }).catch(e => erro(mensagemDeGravacao(e)));
+}
+
+function adicionarObservacao(ev) {
+  ev.preventDefault();
+  const o = _osAberta, texto = $('os-obs').value.trim();
+  const erro = m => { $('os-obs-erro').textContent = m; };
+  if (texto.length < 2) return erro('Escreva a observação.');
+  erro('');
+  db.ref('os/' + o.loja + '/' + o.id + '/observacoes/' + novoId('b'))
+    .set({ texto: texto, em: firebase.database.ServerValue.TIMESTAMP, por: { uid: EU.uid, nome: EU.nome } })
+    .then(() => { if ($('os-obs')) $('os-obs').value = ''; aviso('Observação adicionada.'); })
+    .catch(e => erro(mensagemDeGravacao(e)));
+}
+
+
+function anexarArquivo(ev) {
+  ev.preventDefault();
+  const o = _osAberta;
+  const erro = m => { $('os-anx-erro').textContent = m; $('os-anx-andando').textContent = ''; };
+  const andando = m => { $('os-anx-andando').textContent = m; };
+  const campo = $('os-anx-arquivo'), arquivo = campo.files && campo.files[0];
+  const tipo = $('os-anx-tipo').value;
+  if (!arquivo) return erro('Escolha o arquivo.');
+  // o comprovante da peça não entra sozinho: vem com o que foi comprado e quanto custou
+  let nomePeca = '', custoPeca = null;
+  if (tipo === 'comprovante_peca') {
+    nomePeca = $('os-anx-peca-nome').value.trim();
+    custoPeca = centavosDe($('os-anx-peca-valor').value);
+    if (nomePeca.length < 2) return erro('Escreva qual é a peça.');
+    if (custoPeca === null || custoPeca < 1) return erro('Escreva quanto a peça custou.');
+  }
+  erro('');
+  const btn = $('os-anx-enviar'); btn.disabled = true;
+  enviarAnexo(o, tipo, arquivo, andando).then(chave => {
+    if (tipo !== 'comprovante_peca') return null;
+    andando('registrando a peça…');
+    const m = {};
+    m[caminhoOS(o) + 'pecas/' + novoId('p')] = Object.assign({ nome: nomePeca, custoCent: custoPeca, comprovante: chave }, marca());
+    return db.ref().update(comHistorico(o, m, 'Peça ' + nomePeca + ' por R$ ' + reais(custoPeca)));
+  }).then(() => {
+    andando('');
+    ['os-anx-peca-nome', 'os-anx-peca-valor'].forEach(i => { if ($(i)) $(i).value = ''; });
+    aviso(tipo === 'comprovante_peca' ? 'Peça registrada com o comprovante.' : 'Arquivo anexado.');
+  }).catch(e => { btn.disabled = false; erro('Não deu para anexar: ' + ((e && e.message) || 'erro')); });
+}
+
+function verAnexo(chave) {
+  const o = _osAberta, a = (o.anexos || {})[chave];
+  const onde = $('os-anexo-vendo');
+  if (!a || !onde) return;
+  onde.innerHTML = '<p class="nota">Buscando no Drive…</p>';
+  chamarAnexos({ acao: 'ler', loja: o.loja, os: o.id, id: a.driveId }).then(r => {
+    const bin = atob(r.base64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: r.mime || 'application/octet-stream' }));
+    const titulo = '<div class="nota" style="margin-bottom:8px">' + esc(TIPOS_ANEXO[a.tipo] || a.tipo) + ' · ' + esc(r.nome) + '</div>';
+    if (/^image\//.test(r.mime)) onde.innerHTML = titulo + '<img src="' + url + '" alt="' + esc(TIPOS_ANEXO[a.tipo] || 'anexo') + '" style="max-width:100%;border-radius:10px;border:1px solid #E3E1DB">';
+    else if (/^video\//.test(r.mime)) onde.innerHTML = titulo + '<video src="' + url + '" controls style="max-width:100%;border-radius:10px"></video>';
+    else onde.innerHTML = titulo + '<a class="btn btn-linha" href="' + url + '" download="' + esc(r.nome) + '" style="display:inline-flex">Baixar ' + esc(r.nome) + '</a>';
+  }).catch(e => { onde.innerHTML = '<p class="erro">Não deu para abrir: ' + esc((e && e.message) || 'erro') + '</p>'; });
+}
+
+// ── FECHAMENTO DA OS (etapa 5) ──────────────────────────────────────────────
+// A OS só fecha com tudo em dia. Esta lista é a mesma conferida pelas regras do banco,
+// e a tela mostra o que ainda falta em vez de deixar o botão falhar.
+function itensDoFechamento(o) {
+  const exigePeca = Object.keys(o.tags || {}).some(t => _tags[t] && _tags[t].exigePeca === true);
+  const pecas = Object.keys(o.pecas || {}).length;
+  const temValor = typeof o.valorFinalCent === 'number';
+  const falta = valorFinalCent(o) - totalPagoCent(o);
+  const sinalCobravel = !!o.sinal && o.sinal.forma !== 'dinheiro';
+  const sinalPendente = sinalCobravel && !o.sinal.comprovante;
+  return [
+    { ok: !!o.servicoFeito, titulo: 'Serviço concluído e descrito',
+      falta: 'o técnico ainda não marcou Pronto com a descrição do que foi feito' },
+    { ok: !exigePeca || pecas > 0, titulo: 'Comprovante da peça',
+      falta: 'o serviço tem tag com peça: registre a peça com o comprovante de pagamento' },
+    { ok: temValor, titulo: 'Valor final confirmado',
+      falta: 'confirme o valor que o cliente vai pagar' },
+    { ok: temValor && falta === 0, titulo: 'Pagamentos batem com o valor final',
+      falta: falta > 0 ? 'faltam R$ ' + reais(falta) + ' para completar o valor final'
+                       : 'os pagamentos passam R$ ' + reais(-falta) + ' do valor final' },
+    sinalCobravel ? { ok: !sinalPendente, titulo: 'Comprovante do sinal da abertura',
+      falta: 'o sinal foi em ' + (FORMAS[(o.sinal || {}).forma] || '') + ' e ainda está sem comprovante' } : null,
+    { ok: !!o.docVenda, titulo: 'DOC da venda no PDV',
+      falta: 'lance a venda no PDVNET e anote o número aqui' },
+    { ok: !!o.entrega, titulo: 'Passo 1 · entrega registrada',
+      falta: 'registre a entrega para gerar a Ordem de Entrega' },
+    { ok: !!o.fechamento, titulo: 'Passo 2 · folha assinada anexada',
+      falta: 'anexe a foto da Ordem de Entrega assinada pelo cliente' }
+  ].filter(Boolean);
+}
+
+function painelFechamento(o, lista) {
+  const podeLoja = (EU.perfil === 'admin' || (EU.perfil === 'vendedor' && (EU.lojas || {})[o.loja] === true));
+  const mexe = podeLoja && emAndamento(o) && !o.entrega;
+  const itens = itensDoFechamento(o);
+  // os dois passos da entrega aparecem como pendentes até serem feitos: a trava olha só o resto
+  const pendentes = itens.filter(i => !i.ok && i.titulo.indexOf('Passo') !== 0);
+  const pecas = lista(o.pecas), pagos = lista(o.pagamentos);
+  const custoPecas = pecas.reduce((t, p) => t + p.custoCent, 0);
+  const anexoNome = ch => { const a = (o.anexos || {})[ch]; return a ? a.nome : 'anexo'; };
+  const botaoAnexo = ch => (o.anexos || {})[ch]
+    ? '<button class="btn btn-linha btn-peq" type="button" data-ver-anexo="' + esc(ch) + '">' + esc(anexoNome(ch)) + '</button>'
+    : '<span class="nota">—</span>';
+
+  let h = '<div class="card"><h2>O que falta para fechar</h2>' +
+    '<table class="t"><tbody>' +
+    itens.map(i => '<tr><td style="width:28px">' + (i.ok ? '<span class="chip ok">ok</span>' : '<span class="chip off">falta</span>') + '</td>' +
+      '<td>' + esc(i.titulo) + (i.ok ? '' : '<div class="nota" style="margin:2px 0 0">' + esc(i.falta) + '</div>') + '</td></tr>').join('') +
+    '</tbody></table>' +
+    (osFechada(o) ? '<p class="nota">OS fechada em ' + esc(dataHoraBr(o.fechamento ? o.fechamento.em : o.criadaEm)) + '. Nada mais pode ser alterado.</p>' : '') +
+    '</div>';
+
+  // valor final
+  h += '<div class="card"><h2>Valor final</h2><dl class="dados">' +
+    '<div><dt>Último orçamento</dt><dd>R$ ' + reais(o.orcamentoCent) + '</dd></div>' +
+    '<div><dt>Valor final</dt><dd>' + (typeof o.valorFinalCent === 'number' ? 'R$ ' + reais(o.valorFinalCent) : 'ainda não confirmado') + '</dd></div>' +
+    '</dl>' +
+    (o.observacaoValor ? '<div class="nota-bloco"><small>por que o valor mudou</small>' + esc(o.observacaoValor) + '</div>' : '') +
+    (mexe ? '<form class="linha" id="os-vf-form" autocomplete="off" style="margin-top:14px">' +
+      '<div class="campo" style="flex:0 1 160px"><label class="lb" for="os-vf-valor">Valor final (R$)</label>' +
+      '<input class="fi" id="os-vf-valor" inputmode="decimal" placeholder="' + esc(reais(o.orcamentoCent)) + '"></div>' +
+      '<div class="campo"><label class="lb" for="os-vf-obs">Observação <small>(obrigatória se for diferente do orçamento)</small></label>' +
+      '<input class="fi" id="os-vf-obs" maxlength="500" placeholder="por que o valor mudou"></div>' +
+      '<button class="btn" type="submit">Confirmar valor</button></form><p class="erro" id="os-vf-erro" role="alert"></p>' : '') +
+    '<p class="nota">O valor final pode ser corrigido até a entrega ser registrada.</p></div>';
+
+  // peças
+  h += '<div class="card"><h2>Peças usadas</h2>' +
+    (pecas.length
+      ? '<table class="t"><thead><tr><th scope="col">Peça</th><th scope="col">Comprovante</th><th scope="col">Quem</th><th scope="col" style="text-align:right">Custo</th></tr></thead><tbody>' +
+        pecas.map(p => '<tr><td>' + esc(p.nome) + '</td><td>' + botaoAnexo(p.comprovante) + '</td><td>' + esc(p.por.nome) + '</td>' +
+          '<td class="num" style="text-align:right">R$ ' + reais(p.custoCent) + '</td></tr>').join('') +
+        '<tr><td colspan="3" style="font-weight:800">Total</td><td class="num" style="text-align:right;font-weight:800">R$ ' + reais(custoPecas) + '</td></tr>' +
+        '</tbody></table>'
+      : '<p style="margin:0 0 4px">Nenhuma peça registrada.</p>') +
+    (mexe && anexosLigados() ? '<form id="os-pc-form" autocomplete="off" style="margin-top:16px"><h2>Registrar peça</h2>' +
+      '<div class="linha">' +
+      '<div class="campo"><label class="lb" for="os-pc-nome">Peça</label><input class="fi" id="os-pc-nome" maxlength="80" placeholder="tela, bateria…"></div>' +
+      '<div class="campo" style="flex:0 1 150px"><label class="lb" for="os-pc-custo">Custo (R$)</label><input class="fi" id="os-pc-custo" inputmode="decimal" placeholder="0,00"></div>' +
+      '<div class="campo"><label class="lb" for="os-pc-arquivo">Comprovante de pagamento da peça</label>' +
+      '<input class="fi" id="os-pc-arquivo" type="file" accept="image/*,application/pdf"></div>' +
+      '<button class="btn" type="submit" id="os-pc-enviar">Registrar</button></div></form>' +
+      '<p class="erro" id="os-pc-erro" role="alert"></p><p class="nota" id="os-pc-andando"></p>' +
+      '<p class="nota">O comprovante é obrigatório. Metade do custo entra no acerto do técnico.</p>'
+      : (mexe ? '<div class="aviso" style="margin-top:16px">Para registrar peças é preciso configurar o envio de arquivos (ver o LEIA-ME).</div>' : '')) +
+    '</div>';
+
+  // pagamentos do cliente
+  const linhaSinal = o.sinal
+    ? '<tr><td class="quando">na abertura</td><td>Sinal</td><td>' + esc(FORMAS[o.sinal.forma] || o.sinal.forma) + '</td>' +
+      '<td>' + (o.sinal.comprovante ? botaoAnexo(o.sinal.comprovante) : (o.sinal.forma === 'dinheiro' ? '<span class="nota">não precisa</span>' : '<span class="chip off">falta</span>')) + '</td>' +
+      '<td class="num" style="text-align:right">R$ ' + reais(o.sinal.valorCent) + '</td><td></td></tr>'
+    : '';
+  h += '<div class="card"><h2>Pagamentos do cliente</h2>' +
+    '<table class="t"><thead><tr><th scope="col">Data</th><th scope="col">Lançado por</th><th scope="col">Forma</th><th scope="col">Comprovante</th><th scope="col" style="text-align:right">Valor</th><th scope="col"></th></tr></thead><tbody>' +
+    linhaSinal +
+    pagos.map(p => '<tr><td class="quando">' + esc(dataBr(p.data)) + '</td><td>' + esc(p.por.nome) + '</td>' +
+      '<td>' + esc(FORMAS[p.forma] || p.forma) + (p.transacao ? '<div class="nota" style="margin:2px 0 0">' + esc(p.transacao) + '</div>' : '') + '</td>' +
+      '<td>' + (p.comprovante ? botaoAnexo(p.comprovante) : '<span class="nota">não precisa</span>') + '</td>' +
+      '<td class="num" style="text-align:right">R$ ' + reais(p.valorCent) + '</td>' +
+      '<td style="text-align:right">' + (EU.perfil === 'admin' && mexe ? '<button class="btn btn-linha btn-peq" type="button" data-tirar-pg="' + esc(p.k) + '">Tirar</button>' : '') + '</td></tr>').join('') +
+    '<tr><td colspan="4" style="font-weight:800">Total pago</td><td class="num" style="text-align:right;font-weight:800">R$ ' + reais(totalPagoCent(o)) + '</td><td></td></tr>' +
+    '<tr><td colspan="4" class="nota">Valor final</td><td class="num" style="text-align:right">R$ ' + reais(valorFinalCent(o)) + '</td><td></td></tr>' +
+    '</tbody></table>' +
+    (mexe && o.sinal && o.sinal.forma !== 'dinheiro' && !o.sinal.comprovante && anexosLigados()
+      ? '<form id="os-sn-form" autocomplete="off" style="margin-top:16px"><h2>Comprovante do sinal</h2>' +
+        '<div class="linha"><div class="campo" style="flex:0 1 220px"><label class="lb" for="os-sn-transacao">Código da transação</label>' +
+        '<input class="fi" id="os-sn-transacao" maxlength="40" autocapitalize="characters" spellcheck="false"></div>' +
+        '<div class="campo"><label class="lb" for="os-sn-arquivo">Comprovante</label><input class="fi" id="os-sn-arquivo" type="file" accept="image/*,application/pdf"></div>' +
+        '<button class="btn" type="submit" id="os-sn-enviar">Anexar ao sinal</button></div></form>' +
+        '<p class="erro" id="os-sn-erro" role="alert"></p><p class="nota" id="os-sn-andando"></p>' : '') +
+    (mexe ? '<form id="os-pg-form" autocomplete="off" style="margin-top:16px"><h2>Lançar pagamento</h2>' +
+      '<div class="linha">' +
+      '<div class="campo" style="flex:0 1 150px"><label class="lb" for="os-pg-valor">Valor (R$)</label><input class="fi" id="os-pg-valor" inputmode="decimal" placeholder="0,00"></div>' +
+      '<div class="campo" style="flex:0 1 170px"><label class="lb" for="os-pg-data">Data</label><input class="fi" id="os-pg-data" type="date" value="' + esc(hojeIso()) + '"></div>' +
+      '<div class="campo" style="flex:0 1 150px"><label class="lb" for="os-pg-forma">Forma</label><select class="fi" id="os-pg-forma">' +
+      Object.keys(FORMAS).map(f => '<option value="' + f + '">' + esc(FORMAS[f]) + '</option>').join('') + '</select></div>' +
+      '<div class="campo" style="flex:0 1 200px"><label class="lb" for="os-pg-transacao">Código da transação</label>' +
+      '<input class="fi" id="os-pg-transacao" maxlength="40" autocapitalize="characters" spellcheck="false" placeholder="só PIX e cartão"></div>' +
+      '<div class="campo"><label class="lb" for="os-pg-arquivo">Comprovante <small>(PIX e cartão)</small></label>' +
+      '<input class="fi" id="os-pg-arquivo" type="file" accept="image/*,application/pdf"></div>' +
+      '<button class="btn" type="submit" id="os-pg-enviar">Lançar</button></div></form>' +
+      '<p class="erro" id="os-pg-erro" role="alert"></p><p class="nota" id="os-pg-andando"></p>' +
+      '<p class="nota">Em dinheiro não há comprovante. O código da transação não se repete no sistema.</p>' : '') +
+    '</div>';
+
+  // DOC da venda
+  h += '<div class="card"><h2>DOC da venda no PDV</h2>' +
+    '<p style="margin:0 0 4px">' + (o.docVenda ? 'Número <b>' + esc(o.docVenda) + '</b>' : 'Ainda não lançado.') + '</p>' +
+    (mexe ? '<form class="linha" id="os-doc-form" autocomplete="off" style="margin-top:14px">' +
+      '<div class="campo" style="flex:0 1 220px"><label class="lb" for="os-doc">Número do DOC</label>' +
+      '<input class="fi" id="os-doc" maxlength="20" autocapitalize="characters" spellcheck="false" value="' + esc(o.docVenda || '') + '"></div>' +
+      '<button class="btn" type="submit">Gravar DOC</button></form><p class="erro" id="os-doc-erro" role="alert"></p>' : '') +
+    '<p class="nota">O número é único por loja e fica só aqui; o sistema não conversa com o PDVNET.</p></div>';
+
+  // os dois passos
+  h += '<div class="card"><h2>Entrega ao cliente</h2>' +
+    (o.entrega
+      ? '<p style="margin:0 0 4px">Passo 1 feito em ' + esc(dataHoraBr(o.entrega.em)) + ' por ' + esc(o.entrega.por.nome) + '.</p>'
+      : '<p style="margin:0 0 4px">Passo 1: registrar a entrega. A partir daí a OS trava para alterações e espera a folha assinada.</p>') +
+    (o.fechamento
+      ? '<p style="margin:8px 0 4px">Passo 2 feito em ' + esc(dataHoraBr(o.fechamento.em)) + ' por ' + esc(o.fechamento.por.nome) + ' · folha: ' + botaoAnexo(o.fechamento.folha) + '</p>'
+      : '') +
+    (podeVerCliente() && o.entrega
+      ? '<button class="btn btn-linha btn-bloco" type="button" id="os-imp-entrega2" style="margin-top:10px">Imprimir Ordem de Entrega de novo</button>'
+      : '') +
+    (podeLoja && !o.entrega && emAndamento(o)
+      ? '<button class="btn btn-bloco" type="button" id="os-entrega" ' + (pendentes.length ? 'disabled' : '') + '>Registrar entrega (passo 1)</button>' +
+        (pendentes.length ? '<p class="nota">Resolva os itens acima primeiro.</p>' : '') +
+        '<p class="erro" id="os-entrega-erro" role="alert"></p>'
+      : '') +
+    (podeLoja && o.entrega && !o.fechamento && emAndamento(o)
+      ? (anexosLigados()
+          ? '<form id="os-fc-form" autocomplete="off" style="margin-top:14px">' +
+            '<div class="linha"><div class="campo"><label class="lb" for="os-fc-arquivo">Foto da Ordem de Entrega assinada</label>' +
+            '<input class="fi" id="os-fc-arquivo" type="file" accept="image/*,application/pdf"></div>' +
+            '<button class="btn" type="submit" id="os-fc-enviar">Fechar OS (passo 2)</button></div></form>' +
+            '<p class="erro" id="os-fc-erro" role="alert"></p><p class="nota" id="os-fc-andando"></p>'
+          : '<div class="aviso" style="margin-top:14px">Falta configurar o envio de arquivos para anexar a folha assinada.</div>')
+      : '') +
+    '<p class="nota">O passo 1 registra a entrega e já manda a Ordem de Entrega para a impressora.</p></div>';
+  return h;
+}
+
+function hojeIso() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+// ── GRAVAÇÕES DO FECHAMENTO ────────────────────────────────────────────────
+const codigoTransacao = t => String(t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const caminhoOS = o => 'os/' + o.loja + '/' + o.id + '/';
+const marca = () => ({ em: firebase.database.ServerValue.TIMESTAMP, por: { uid: EU.uid, nome: EU.nome } });
+function comHistorico(o, mudancas, texto) {
+  mudancas[caminhoOS(o) + 'historico/' + novoId('h')] = Object.assign({ texto: texto }, marca());
+  return mudancas;
+}
+
+function confirmarValorFinal(ev) {
+  ev.preventDefault();
+  const o = _osAberta, erro = m => { $('os-vf-erro').textContent = m; };
+  const bruto = $('os-vf-valor').value.trim();
+  const valor = bruto === '' ? o.orcamentoCent : centavosDe(bruto);
+  const obs = $('os-vf-obs').value.trim();
+  if (valor === null) return erro('Valor inválido. Use o formato 380,00.');
+  if (valor !== o.orcamentoCent && obs.length < 3) return erro('O valor é diferente do orçamento: escreva a observação.');
+  erro('');
+  const m = {};
+  m[caminhoOS(o) + 'valorFinalCent'] = valor;
+  if (valor !== o.orcamentoCent) m[caminhoOS(o) + 'observacaoValor'] = obs;
+  db.ref().update(comHistorico(o, m, 'Valor final em R$ ' + reais(valor) + (obs ? ': ' + obs : '')))
+    .then(() => { ['os-vf-valor', 'os-vf-obs'].forEach(i => { if ($(i)) $(i).value = ''; }); aviso('Valor final confirmado.'); })
+    .catch(e => erro(mensagemDeGravacao(e)));
+}
+
+function registrarPeca(ev) {
+  ev.preventDefault();
+  const o = _osAberta;
+  const erro = m => { $('os-pc-erro').textContent = m; $('os-pc-andando').textContent = ''; };
+  const andando = m => { $('os-pc-andando').textContent = m; };
+  const nome = $('os-pc-nome').value.trim(), custo = centavosDe($('os-pc-custo').value);
+  const campo = $('os-pc-arquivo'), arquivo = campo.files && campo.files[0];
+  if (nome.length < 2) return erro('Escreva qual é a peça.');
+  if (custo === null || custo < 1) return erro('Custo inválido.');
+  if (!arquivo) return erro('Anexe o comprovante de pagamento da peça.');
+  erro('');
+  const btn = $('os-pc-enviar'); btn.disabled = true;
+  enviarAnexo(o, 'comprovante_peca', arquivo, andando).then(chave => {
+    andando('registrando a peça…');
+    const m = {};
+    m[caminhoOS(o) + 'pecas/' + novoId('p')] = Object.assign({ nome: nome, custoCent: custo, comprovante: chave }, marca());
+    return db.ref().update(comHistorico(o, m, 'Peça ' + nome + ' por R$ ' + reais(custo)));
+  }).then(() => {
+    andando(''); ['os-pc-nome', 'os-pc-custo'].forEach(i => { if ($(i)) $(i).value = ''; });
+    if ($('os-pc-arquivo')) $('os-pc-arquivo').value = '';
+    aviso('Peça registrada.');
+  }).catch(e => { btn.disabled = false; erro('Não deu para registrar: ' + ((e && e.message) || 'erro')); });
+}
+
+function lancarPagamento(ev) {
+  ev.preventDefault();
+  const o = _osAberta;
+  const erro = m => { $('os-pg-erro').textContent = m; $('os-pg-andando').textContent = ''; };
+  const andando = m => { $('os-pg-andando').textContent = m; };
+  const valor = centavosDe($('os-pg-valor').value), data = $('os-pg-data').value, forma = $('os-pg-forma').value;
+  const transacao = codigoTransacao($('os-pg-transacao').value);
+  const campo = $('os-pg-arquivo'), arquivo = campo.files && campo.files[0];
+  if (valor === null || valor < 1) return erro('Valor inválido.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return erro('Escolha a data do pagamento.');
+  if (forma !== 'dinheiro') {
+    if (transacao.length < 4) return erro('Informe o código da transação (pelo menos 4 letras ou números).');
+    if (!arquivo) return erro('Anexe o comprovante do ' + (FORMAS[forma] || forma) + '.');
+    if (!anexosLigados()) return erro('O envio de arquivos ainda não foi configurado.');
+  }
+  erro('');
+  const btn = $('os-pg-enviar'); btn.disabled = true;
+  const item = Object.assign({ valorCent: valor, forma: forma, data: data }, marca());
+  const gravar = chave => {
+    if (chave) { item.comprovante = chave; item.transacao = transacao; }
+    andando('lançando o pagamento…');
+    const m = {};
+    m[caminhoOS(o) + 'pagamentos/' + novoId('g')] = item;
+    m[caminhoOS(o) + 'pagoCent'] = (o.pagoCent || 0) + valor;
+    if (chave) m['transacoes/' + transacao] = o.loja + '/' + o.id;
+    return db.ref().update(comHistorico(o, m, 'Pagamento de R$ ' + reais(valor) + ' em ' + (FORMAS[forma] || forma)));
+  };
+  (forma === 'dinheiro' ? Promise.resolve(null) : enviarAnexo(o, 'comprovante_pagamento', arquivo, andando))
+    .then(gravar)
+    .then(() => {
+      andando(''); ['os-pg-valor', 'os-pg-transacao'].forEach(i => { if ($(i)) $(i).value = ''; });
+      if ($('os-pg-arquivo')) $('os-pg-arquivo').value = '';
+      aviso('Pagamento lançado.');
+    })
+    .catch(e => {
+      btn.disabled = false;
+      const msg = ((e && e.message) || '').toUpperCase();
+      erro(msg.indexOf('PERMISSION') >= 0
+        ? 'O banco recusou. O código da transação pode já estar lançado em outra OS, ou a OS mudou enquanto você olhava.'
+        : 'Não deu para lançar: ' + ((e && e.message) || 'erro'));
+    });
+}
+
+function tirarPagamento(chave) {
+  const o = _osAberta, p = (o.pagamentos || {})[chave];
+  if (!p) return;
+  const m = {};
+  m[caminhoOS(o) + 'pagamentos/' + chave] = null;
+  m[caminhoOS(o) + 'pagoCent'] = Math.max(0, (o.pagoCent || 0) - p.valorCent);
+  db.ref().update(comHistorico(o, m, 'Pagamento de R$ ' + reais(p.valorCent) + ' retirado'))
+    .then(() => aviso('Pagamento retirado.'))
+    .catch(e => aviso(mensagemDeGravacao(e)));
+}
+
+function completarSinal(ev) {
+  ev.preventDefault();
+  const o = _osAberta;
+  const erro = m => { $('os-sn-erro').textContent = m; $('os-sn-andando').textContent = ''; };
+  const andando = m => { $('os-sn-andando').textContent = m; };
+  const transacao = codigoTransacao($('os-sn-transacao').value);
+  const campo = $('os-sn-arquivo'), arquivo = campo.files && campo.files[0];
+  if (transacao.length < 4) return erro('Informe o código da transação.');
+  if (!arquivo) return erro('Anexe o comprovante do sinal.');
+  erro('');
+  const btn = $('os-sn-enviar'); btn.disabled = true;
+  enviarAnexo(o, 'comprovante_pagamento', arquivo, andando).then(chave => {
+    andando('ligando ao sinal…');
+    const m = {};
+    m[caminhoOS(o) + 'sinal'] = { valorCent: o.sinal.valorCent, forma: o.sinal.forma, comprovante: chave, transacao: transacao };
+    m['transacoes/' + transacao] = o.loja + '/' + o.id;
+    return db.ref().update(comHistorico(o, m, 'Comprovante do sinal anexado'));
+  }).then(() => { andando(''); aviso('Comprovante do sinal anexado.'); })
+    .catch(e => { btn.disabled = false; erro('Não deu certo: ' + ((e && e.message) || 'erro')); });
+}
+
+function gravarDocVenda(ev) {
+  ev.preventDefault();
+  const o = _osAberta, erro = m => { $('os-doc-erro').textContent = m; };
+  const doc = String($('os-doc').value || '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
+  if (doc.length < 1) return erro('Escreva o número do DOC.');
+  if (doc === o.docVenda) return erro('');
+  erro('');
+  const m = {};
+  m[caminhoOS(o) + 'docVenda'] = doc;
+  m['docs_venda/' + o.loja + '/' + doc] = o.id;
+  db.ref().update(comHistorico(o, m, 'DOC da venda ' + doc))
+    .then(() => aviso('DOC gravado.'))
+    .catch(e => {
+      const msg = ((e && e.message) || '').toUpperCase();
+      erro(msg.indexOf('PERMISSION') >= 0 ? 'Esse DOC já está em outra OS desta loja.' : mensagemDeGravacao(e));
+    });
+}
+
+function registrarEntrega() {
+  const o = _osAberta, erro = m => { const e = $('os-entrega-erro'); if (e) e.textContent = m; };
+  const pendentes = itensDoFechamento(o).filter(i => !i.ok).filter(i => i.titulo.indexOf('Passo') !== 0);
+  if (pendentes.length) return erro('Falta: ' + pendentes.map(i => i.titulo).join('; ') + '.');
+  erro('');
+  const btn = $('os-entrega'); if (btn) btn.disabled = true;
+  const m = {};
+  m[caminhoOS(o) + 'entrega'] = marca();
+  m[caminhoOS(o) + 'status'] = 'aguardando_assinatura';
+  db.ref().update(comHistorico(o, m, 'Entrega registrada; aguardando assinatura'))
+    .then(() => {
+      aviso('Entrega registrada. Imprima, colha a assinatura e anexe a foto.');
+      // a folha que o cliente assina sai na hora; o botão do card reimprime quando precisar
+      if (podeVerCliente()) setTimeout(() => imprimirDocumento('entrega'), 400);
+    })
+    .catch(e => { if (btn) btn.disabled = false; erro(mensagemDeGravacao(e)); });
+}
+
+function fecharOS(ev) {
+  ev.preventDefault();
+  const o = _osAberta;
+  const erro = m => { $('os-fc-erro').textContent = m; $('os-fc-andando').textContent = ''; };
+  const andando = m => { $('os-fc-andando').textContent = m; };
+  const campo = $('os-fc-arquivo'), arquivo = campo.files && campo.files[0];
+  if (!arquivo) return erro('Anexe a foto da folha assinada.');
+  erro('');
+  const btn = $('os-fc-enviar'); btn.disabled = true;
+  enviarAnexo(o, 'entrega_assinada', arquivo, andando).then(chave => {
+    andando('fechando a OS…');
+    const m = {};
+    m[caminhoOS(o) + 'fechamento'] = Object.assign({ folha: chave }, marca());
+    m[caminhoOS(o) + 'status'] = 'fechada';
+    return db.ref().update(comHistorico(o, m, 'OS fechada com a folha assinada'));
+  }).then(() => { andando(''); aviso('OS fechada.'); })
+    .catch(e => { btn.disabled = false; erro('Não deu para fechar: ' + ((e && e.message) || 'erro')); });
+}
+
+// ── DOCUMENTOS IMPRESSOS (etapa 6) ─────────────────────────────────────────
+// Duas folhas A4: a Ordem de Serviço, que o cliente assina ao deixar o aparelho, e a
+// Ordem de Entrega, que ele assina ao receber de volta. São montadas a partir da OS,
+// jogadas na div #folha e impressas pelo próprio navegador.
+const nomesDasTags = o => Object.keys(o.tags || {}).map(t => (_tags[t] || {}).nome || t).join(', ');
+const docDoCliente = sens => (sens && (sens.doc || sens.rg)) || '';
+
+function topoDaFolha(o, titulo, linha) {
+  return '<div class="fl-topo">' +
+    '<div class="fl-marca"><div class="fl-logo">MC</div><div>' +
+      '<div style="font-size:19px;font-weight:700;line-height:1.1">Mr. Capas</div>' +
+      '<div style="font-size:11.5px;color:#4A4A46">Celulares e Acessórios · ' + esc(TELEFONE_LOJAS) + '</div>' +
+    '</div></div>' +
+    '<div style="text-align:right">' +
+      '<div style="font-size:11.5px;color:#4A4A46">' + esc(titulo) + '</div>' +
+      '<div style="font-size:21px;font-weight:700;line-height:1.2">' + esc(o.numero) + '</div>' +
+      '<div style="font-size:11.5px;color:#4A4A46">' + esc(linha) + '</div>' +
+    '</div></div>';
+}
+
+function rodapeDaFolha(o, assinaturas) {
+  const d = DADOS_LOJA[o.loja] || { razao: '', cnpj: '', endereco: '' };
+  return '<div class="fl-pe"><div class="fl-ass">' +
+    assinaturas.map(a => '<div>' + esc(a[0]) + '<small>' + esc(a[1] || ' ') + '</small></div>').join('') +
+    '</div><div class="fl-rod">Emitido por ' + esc(d.razao) + ' · CNPJ ' + esc(d.cnpj) + ' · ' + esc(d.endereco) + '</div></div>';
+}
+
+function folhaOS(o, sens) {
+  const abertura = Object.keys(o.orcamentos || {}).map(k => o.orcamentos[k]).sort((a, b) => a.em - b.em)[0];
+  const pontos = [11, 38, 65].map(y => [11, 38, 65].map(x =>
+    '<i style="left:' + x + 'px;top:' + y + 'px"></i>').join('')).join('');
+  return '<div class="fl">' +
+    topoDaFolha(o, 'Ordem de Serviço', 'Aberta em ' + dataHoraBr(o.criadaEm)) +
+
+    '<div class="fl-sec">Cliente</div>' +
+    '<div class="fl-g">' +
+      '<div><span>Nome</span>' + esc(o.cliente.nome) + '</div>' +
+      '<div><span>CPF ou RG</span>' + esc(docDoCliente(sens) || '—') + '</div>' +
+      '<div><span>Telefone</span>' + esc(o.cliente.telefone) + '</div>' +
+    '</div>' +
+
+    '<div class="fl-sec">Aparelho recebido</div>' +
+    '<div class="fl-g" style="margin-bottom:8px">' +
+      '<div><span>Marca e modelo</span>' + esc(o.aparelho.modelo) + '</div>' +
+      '<div style="flex:2 1 300px"><span>Defeito relatado pelo cliente</span>' + esc(o.aparelho.defeito) + '</div>' +
+    '</div>' +
+    '<div style="display:flex;gap:16px;align-items:stretch">' +
+      '<div style="flex:1">' +
+        '<div style="font-size:11.5px;color:#4A4A46;margin-bottom:4px">Estado em que o aparelho foi entregue</div>' +
+        '<div class="fl-cx" style="min-height:92px">' + esc(o.aparelho.estado) + '</div>' +
+      '</div>' +
+      '<div style="flex:none;width:224px">' +
+        '<div style="font-size:11.5px;color:#4A4A46;margin-bottom:4px">Senha de desbloqueio</div>' +
+        '<div style="display:flex;gap:10px;border:1px solid #767676;border-radius:4px;padding:8px;min-height:92px">' +
+          '<div class="fl-pontos">' + pontos + '</div>' +
+          '<div style="flex:1;font-size:11px;line-height:1.3;color:#4A4A46">Padrão: desenhe com caneta ligando os pontos.<br><br>PIN ou senha:' +
+            '<div style="border-bottom:1.5px solid #151515;height:16px"></div></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="fl-sec">Serviço, orçamento e prazo</div>' +
+    '<div class="fl-g">' +
+      '<div><span>Serviço</span>' + esc(nomesDasTags(o) || '—') + '</div>' +
+      '<div><span>Orçamento</span>R$ ' + reais(o.orcamentoCent) + '</div>' +
+      '<div><span>Prazo de entrega</span>' + esc(dataBr(o.prazo)) + '</div>' +
+      (o.sinal ? '<div><span>Sinal pago na entrada</span>R$ ' + reais(o.sinal.valorCent) + ' em ' + esc(FORMAS[o.sinal.forma] || o.sinal.forma) + '</div>' : '') +
+    '</div>' +
+    (abertura && abertura.motivo ? '<div style="font-size:12px;line-height:1.45;margin-top:6px;color:#2B2B28">' + esc(abertura.motivo) + '</div>' : '') +
+
+    '<div class="fl-sec">Declaração do cliente</div>' +
+    '<ol class="fl-d">' +
+      '<li>Declaro que deixei o aparelho acima na Mr. Capas nas condições descritas neste documento, e que conferi o estado registrado.</li>' +
+      '<li>Declaro que acessórios, chip e cartão de memória não foram deixados com a loja e foram devolvidos a mim.</li>' +
+      '<li>A loja não se responsabiliza por danos, defeitos ou perda de dados não informados neste documento e anteriores à entrada do aparelho. Recomenda-se fazer cópia dos dados antes de deixar o aparelho.</li>' +
+      '<li>Se o aparelho chegar desligado, estou ciente de que a loja não pode se responsabilizar por outros defeitos além do serviço solicitado. Exemplo: se peço a troca de tela e a câmera estava queimada, a loja não responde pela câmera.</li>' +
+      '<li>Estou ciente de que a formatação do aparelho pode ser necessária para concluir o serviço e que ela apaga os dados do aparelho.</li>' +
+      '<li>Estou ciente de que o prazo e o valor podem mudar se for encontrado outro problema, mediante novo orçamento informado pela loja.</li>' +
+      '<li>Estou ciente de que preciso apresentar este documento e um documento com foto para retirar o aparelho.</li>' +
+      '<li>Autorizo o uso dos meus dados apenas para a execução deste serviço e para os registros da loja.</li>' +
+    '</ol>' +
+
+    rodapeDaFolha(o, [
+      ['Assinatura do cliente', o.cliente.nome],
+      ['Vendedor Mr. Capas', o.criadaPor.nome + ' · ' + dataBr(isoDe(o.criadaEm))]
+    ]) + '</div>';
+}
+
+function folhaEntrega(o, sens) {
+  const pagos = Object.keys(o.pagamentos || {}).map(k => o.pagamentos[k]).sort((a, b) => a.em - b.em);
+  const linhas = (o.sinal
+      ? [[dataBr(isoDe(o.criadaEm)), (FORMAS[o.sinal.forma] || o.sinal.forma) + ' · sinal da abertura', o.sinal.valorCent]]
+      : []
+    ).concat(pagos.map(p => [dataBr(p.data), FORMAS[p.forma] || p.forma, p.valorCent]));
+  const quando = o.fechamento ? o.fechamento.em : (o.entrega ? o.entrega.em : Date.now());
+  const vendedor = (o.fechamento || o.entrega || {}).por || o.criadaPor;
+  return '<div class="fl">' +
+    topoDaFolha(o, 'Ordem de Entrega', 'Entregue em ' + dataHoraBr(quando)) +
+
+    '<div class="fl-sec">Cliente e aparelho</div>' +
+    '<div class="fl-g">' +
+      '<div><span>Nome</span>' + esc(o.cliente.nome) + '</div>' +
+      '<div><span>CPF ou RG</span>' + esc(docDoCliente(sens) || '—') + '</div>' +
+      '<div><span>Aparelho</span>' + esc(o.aparelho.modelo) + '</div>' +
+      '<div><span>OS de entrada</span>' + esc(dataBr(isoDe(o.criadaEm))) + '</div>' +
+    '</div>' +
+
+    '<div class="fl-sec">Serviço realizado</div>' +
+    '<div class="fl-cx" style="min-height:58px;margin-bottom:8px">' +
+      esc((o.servicoFeito && o.servicoFeito.texto) || '—') + '</div>' +
+    '<table class="fl-t"><tbody><tr><td style="font-weight:700">Total do serviço</td>' +
+      '<td style="text-align:right;font-weight:700">R$ ' + reais(valorFinalCent(o)) + '</td></tr></tbody></table>' +
+
+    '<div class="fl-sec">Pagamento</div>' +
+    '<table class="fl-t"><thead><tr><th scope="col" style="width:20%">Data</th>' +
+      '<th scope="col" style="width:50%">Forma</th><th scope="col" style="width:30%;text-align:right">Valor</th></tr></thead><tbody>' +
+      linhas.map(l => '<tr><td>' + esc(l[0]) + '</td><td>' + esc(l[1]) + '</td>' +
+        '<td style="text-align:right">R$ ' + reais(l[2]) + '</td></tr>').join('') +
+      '<tr><td colspan="2" style="font-weight:700">Total pago</td>' +
+      '<td style="text-align:right;font-weight:700">R$ ' + reais(totalPagoCent(o)) + '</td></tr>' +
+    '</tbody></table>' +
+
+    '<div class="fl-sec">Garantia</div>' +
+    '<div style="font-size:12px;line-height:1.5">Garantia do serviço: ' + GARANTIA_DIAS +
+      ' dias a partir da entrega, somente para o defeito consertado e a peça trocada. Não cobre mau uso, queda, arranhões, líquidos, abertura por terceiros ou novo dano ao aparelho.</div>' +
+
+    '<div class="fl-sec">Declaração do cliente</div>' +
+    '<ol class="fl-d">' +
+      '<li>Declaro que recebi de volta o aparelho acima, em funcionamento, e que testei o serviço realizado na presença do atendente.</li>' +
+      '<li>Declaro que recebi o aparelho nas condições registradas na Ordem de Serviço de entrada, acrescidas apenas do serviço descrito neste documento.</li>' +
+      '<li>Declaro que paguei o valor total indicado acima e que nada mais é devido pelo serviço.</li>' +
+      '<li>Estou ciente das condições da garantia descritas neste documento.</li>' +
+    '</ol>' +
+
+    rodapeDaFolha(o, [
+      ['Assinatura do cliente', o.cliente.nome],
+      ['Técnico que concluiu o serviço', (o.tecnico || {}).nome || ''],
+      ['Vendedor Mr. Capas', vendedor.nome + ' · ' + dataBr(isoDe(quando))]
+    ]) + '</div>';
+}
+
+// a data de um carimbo de tempo, no formato que dataBr espera
+function isoDe(ms) {
+  const d = new Date(ms || Date.now());
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function imprimirFolha(html) {
+  const alvo = $('folha');
+  alvo.innerHTML = html;
+  const limpar = () => { alvo.innerHTML = ''; window.removeEventListener('afterprint', limpar); };
+  window.addEventListener('afterprint', limpar);
+  // o navegador precisa ter desenhado a folha antes da janela de impressão abrir
+  setTimeout(() => { try { window.print(); } catch (e) { aviso('Não foi possível abrir a impressão.'); limpar(); } }, 60);
+}
+
+function imprimirDocumento(qual) {
+  const o = _osAberta;
+  if (!o) return;
+  if (!podeVerCliente()) return aviso('Só a loja imprime os documentos do cliente.');
+  if (!_podeVerSens) return aviso('Os dados do cliente ainda estão carregando. Tente de novo em instantes.');
+  imprimirFolha(qual === 'entrega' ? folhaEntrega(o, _sensAberta) : folhaOS(o, _sensAberta));
+}
+
+// ── PAGAMENTO DO TÉCNICO (etapa 7) ─────────────────────────────────────────
+// A semana do acerto vai de sábado a sexta, e é identificada pela sexta que a fecha.
+// Uma OS entra na semana em que foi fechada, e só depois de fechada com tudo anexado.
+function sextaDaSemana(ms) {
+  const d = new Date(ms);
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7));
+  return isoDe(d.getTime());
+}
+function sabadoDaSemana(sextaIso) {
+  const d = new Date(sextaIso + 'T12:00:00');
+  d.setDate(d.getDate() - 6);
+  return isoDe(d.getTime());
+}
+function semanaVizinha(sextaIso, passos) {
+  const d = new Date(sextaIso + 'T12:00:00');
+  d.setDate(d.getDate() + 7 * passos);
+  return isoDe(d.getTime());
+}
+const nomeDaSemana = sextaIso => 'sáb ' + dataBr(sabadoDaSemana(sextaIso)) + ' a sex ' + dataBr(sextaIso);
+
+// o que a loja gastou de peça na OS, e o que sobra para dividir meio a meio
+const custoPecasCent = o => Object.keys(o.pecas || {}).reduce((t, k) => t + (o.pecas[k].custoCent || 0), 0)
+  + ((o.migrada && o.migrada.pecasCent) || 0);
+const lucroDivididoCent = o => Math.max(0, valorFinalCent(o) - custoPecasCent(o));
+// metade do que sobrou; quando dá centavo quebrado, o arredondamento fica a favor do técnico
+const valorTecnicoCent = o => Math.round(lucroDivididoCent(o) / 2);
+// só entra no acerto a OS fechada que ainda não foi paga
+const liberadaParaPagamento = o => o.status === 'fechada' && !o.acertoTecnico;
+const chaveDaOS = o => o.loja + '|' + o.id;
+
+// as OS de um técnico, de todas as lojas, numa lista só
+function osDoTecnico(lojas, uid) {
+  return Promise.all(lojas.map(l => db.ref('os/' + l).once('value').then(s2 => ({ loja: l, os: s2.val() || {} })).catch(() => ({ loja: l, os: {} }))))
+    .then(partes => {
+      const todas = [];
+      partes.forEach(p => Object.keys(p.os).forEach(id => {
+        const o = Object.assign({ loja: p.loja, id: id }, p.os[id]);
+        if (o.tecnico && o.tecnico.uid === uid) todas.push(o);
+      }));
+      return todas;
+    });
+}
+
+// os débitos ainda não quitados, do mais antigo para o mais novo
+const debitosEmAberto = mapa => Object.keys(mapa || {})
+  .map(k => Object.assign({ k: k }, mapa[k]))
+  .filter(d => (d.valorCent - (d.abatidoCent || 0)) > 0)
+  .sort((a, b) => a.em - b.em);
+const restanteDoDebito = d => d.valorCent - (d.abatidoCent || 0);
+
+// distribui o que há a pagar entre os débitos em aberto, do mais antigo para o mais novo
+function abaterDebitos(debitos, brutoCent) {
+  let sobra = brutoCent; const abatidos = [];
+  debitos.forEach(d => {
+    const quanto = Math.min(restanteDoDebito(d), sobra);
+    if (quanto > 0) { abatidos.push({ k: d.k, quanto: quanto, debito: d }); sobra -= quanto; }
+  });
+  const total = brutoCent - sobra;
+  const naoCoberto = debitos.reduce((t, d) => t + restanteDoDebito(d), 0) - total;
+  return { abatidos: abatidos, descontadoCent: total, liquidoCent: sobra, sobraCent: Math.max(0, naoCoberto) };
+}
+
+function mensagemDeGravacao(e) {
+  const m = ((e && e.message) || '').toUpperCase();
+  if (m.indexOf('PERMISSION') >= 0) return 'O banco recusou a gravação. Pode ser que a OS tenha mudado enquanto você olhava: recarregue a página e tente de novo.';
+  return 'Não deu certo: ' + ((e && e.message) || 'erro');
+}
+
+// ── TELA DO ADMIN: PAGAMENTO DO TÉCNICO ────────────────────────────────────
+let _pag = null;
+
+function telaPagamento() {
+  if (EU.perfil !== 'admin') { navegar('os'); return; }
+  if (!_pag) _pag = { uid: '', semana: sextaDaSemana(Date.now()), marcadas: null, fase: 'normal', erro: '' };
+  $('conteudo').innerHTML = '<h1>Pagamento do técnico</h1><div class="card">Carregando…</div>';
+  const naTela = telaAindaAberta();
+  db.ref('usuarios').once('value').then(snap => {
+    if (!naTela()) return;
+    const us = snap.val() || {};
+    const tecnicos = Object.keys(us).filter(u => us[u].perfil === 'tecnico' && us[u].ativo !== false)
+      .map(u => ({ uid: u, nome: us[u].nome })).sort((a, b) => a.nome.localeCompare(b.nome));
+    if (!tecnicos.length) {
+      $('conteudo').innerHTML = '<h1>Pagamento do técnico</h1>' +
+        '<div class="card"><div class="aviso">Nenhum técnico cadastrado. Cadastre em Acessos para poder fazer o acerto.</div></div>';
+      return;
+    }
+    if (!_pag.uid || !tecnicos.some(t => t.uid === _pag.uid)) _pag.uid = tecnicos[0].uid;
+    _pag.tecnicos = tecnicos;
+    carregarAcerto(naTela);
+  }).catch(e => { if (naTela()) $('conteudo').innerHTML = '<div class="card">Não foi possível ler os acessos: ' + esc((e && e.message) || 'erro') + '</div>'; });
+}
+
+function carregarAcerto(naTela) {
+  const uid = _pag.uid;
+  Promise.all([
+    osDoTecnico(idsDasLojas(), uid),
+    db.ref('debitos/' + uid).once('value').then(s2 => s2.val() || {}).catch(() => ({}))
+  ]).then(([os, debitos]) => {
+    if (!naTela()) return;
+    _pag.os = os; _pag.debitos = debitos;
+    if (!_pag.marcadas) _pag.marcadas = {};
+    desenharPagamento();
+  }).catch(e => { if (naTela()) $('conteudo').innerHTML = '<div class="card">Não foi possível montar o acerto: ' + esc((e && e.message) || 'erro') + '</div>'; });
+}
+
+// o que entra nesta semana, o que ainda não liberou e as contas do acerto
+function contasDoAcerto() {
+  const sem = _pag.semana;
+  const liberadas = (_pag.os || []).filter(o => liberadaParaPagamento(o) && sextaDaSemana(o.fechamento.em) === sem)
+    .sort((a, b) => a.fechamento.em - b.fechamento.em);
+  const pendentes = (_pag.os || []).filter(o => emAndamento(o) || (o.status === 'fechada' && o.acertoTecnico && false))
+    .sort((a, b) => (b.criadaEm || 0) - (a.criadaEm || 0));
+  const marcadas = liberadas.filter(o => _pag.marcadas[chaveDaOS(o)] !== false);
+  const brutoCent = marcadas.reduce((t, o) => t + valorTecnicoCent(o), 0);
+  const abertos = debitosEmAberto(_pag.debitos);
+  const conta = abaterDebitos(abertos, brutoCent);
+  return { liberadas: liberadas, pendentes: pendentes, marcadas: marcadas, brutoCent: brutoCent, abertos: abertos, conta: conta };
+}
+
+function desenharPagamento() {
+  const c = contasDoAcerto();
+  const tec = (_pag.tecnicos || []).find(t => t.uid === _pag.uid) || { nome: '' };
+  const naoMarcadas = c.liberadas.length - c.marcadas.length;
+  const linhaOS = o => '<tr><td><input type="checkbox" class="ck" data-pag-os="' + esc(chaveDaOS(o)) + '"' +
+      (_pag.marcadas[chaveDaOS(o)] !== false ? ' checked' : '') + ' aria-label="Pagar ' + esc(o.numero) + '"></td>' +
+    '<td><a href="#os/' + esc(o.loja) + '/' + esc(o.id) + '" data-ir="os/' + esc(o.loja) + '/' + esc(o.id) + '" style="font-weight:600">' + esc(o.numero) + '</a></td>' +
+    '<td>' + esc((o.aparelho || {}).modelo) + '</td>' +
+    '<td class="num">R$ ' + reais(valorFinalCent(o)) + '</td>' +
+    '<td class="num">R$ ' + reais(custoPecasCent(o)) + '</td>' +
+    '<td class="num">R$ ' + reais(lucroDivididoCent(o)) + '</td>' +
+    '<td class="num" style="font-weight:700">R$ ' + reais(valorTecnicoCent(o)) + '</td></tr>';
+
+  let h = '<h1>Pagamento do técnico</h1>' +
+    '<div class="sub">Semana de sábado a sexta. Só entram OS fechadas, com todos os comprovantes.</div>' +
+    '<div class="card"><div class="linha">' +
+      '<div class="campo" style="flex:0 1 240px"><label class="lb" for="pg-tec">Técnico</label>' +
+        '<select class="fi" id="pg-tec">' + (_pag.tecnicos || []).map(t =>
+          '<option value="' + esc(t.uid) + '"' + (t.uid === _pag.uid ? ' selected' : '') + '>' + esc(t.nome) + '</option>').join('') + '</select></div>' +
+      '<div class="campo" style="flex:0 1 320px"><span class="lb">Semana</span>' +
+        '<div class="linha" style="gap:8px;align-items:center">' +
+          '<button class="btn btn-linha btn-peq" type="button" id="pg-ant" aria-label="Semana anterior">‹</button>' +
+          '<div style="flex:1;text-align:center;font-weight:600">' + esc(nomeDaSemana(_pag.semana)) + '</div>' +
+          '<button class="btn btn-linha btn-peq" type="button" id="pg-prox" aria-label="Próxima semana">›</button>' +
+        '</div></div>' +
+    '</div></div>';
+
+  h += '<div class="card"><h2>OS liberadas nesta semana</h2>' +
+    (c.liberadas.length
+      ? '<table class="t"><thead><tr><th scope="col" style="width:44px"><input type="checkbox" class="ck" id="pg-todas"' +
+          (naoMarcadas === 0 ? ' checked' : '') + ' aria-label="Marcar todas"></th>' +
+          '<th scope="col">Nº da OS</th><th scope="col">Aparelho</th><th scope="col" class="num">Valor final</th>' +
+          '<th scope="col" class="num">Peça</th><th scope="col" class="num">Lucro dividido</th><th scope="col" class="num">Técnico 50%</th></tr></thead><tbody>' +
+          c.liberadas.map(linhaOS).join('') +
+          '<tr><td></td><td colspan="5" style="font-weight:700">Marcadas: ' + c.marcadas.length + ' de ' + c.liberadas.length + '</td>' +
+          '<td class="num" style="font-weight:700">R$ ' + reais(c.brutoCent) + '</td></tr>' +
+        '</tbody></table>'
+      : '<p style="margin:0">Nenhuma OS fechada nesta semana para ' + esc(tec.nome) + '.</p>') +
+    '<p class="nota">O técnico recebe metade do que sobra depois da peça. As OS que você não marcar continuam liberadas e aparecem no próximo acerto.</p></div>';
+
+  h += '<div class="card"><h2>Débitos a descontar</h2>' +
+    (c.abertos.length
+      ? '<table class="t"><thead><tr><th scope="col">Quando</th><th scope="col">OS</th><th scope="col">Motivo</th>' +
+          '<th scope="col" class="num">Em aberto</th><th scope="col" class="num">Desconta agora</th></tr></thead><tbody>' +
+          c.abertos.map(d => {
+            const ab = c.conta.abatidos.find(a => a.k === d.k);
+            return '<tr><td class="quando">' + esc(dataHoraBr(d.em)) + '</td>' +
+              '<td>' + (d.numero ? esc(d.numero) : '<span class="nota">—</span>') + '</td>' +
+              '<td>' + esc(d.descricao) + '</td>' +
+              '<td class="num">R$ ' + reais(restanteDoDebito(d)) + '</td>' +
+              '<td class="num" style="color:#B3261E">' + (ab ? '−R$ ' + reais(ab.quanto) : 'R$ 0,00') + '</td></tr>';
+          }).join('') +
+        '</tbody></table>'
+      : '<p style="margin:0">Nenhum débito em aberto.</p>') +
+    '<form class="linha" id="pg-deb-form" autocomplete="off" style="margin-top:16px">' +
+      '<div class="campo"><label class="lb" for="pg-deb-txt">Lançar débito</label>' +
+        '<input class="fi" id="pg-deb-txt" maxlength="200" placeholder="peça não estornada, vale, retorno em garantia…"></div>' +
+      '<div class="campo" style="flex:0 1 150px"><label class="lb" for="pg-deb-val">Valor (R$)</label>' +
+        '<input class="fi" id="pg-deb-val" inputmode="decimal" placeholder="0,00"></div>' +
+      '<div class="campo" style="flex:0 1 180px"><label class="lb" for="pg-deb-os">Nº da OS <small>(se houver)</small></label>' +
+        '<input class="fi" id="pg-deb-os" maxlength="30" placeholder="ARA-2026-0025"></div>' +
+      '<button class="btn btn-linha" type="submit">Lançar</button></form>' +
+    '<p class="erro" id="pg-deb-erro" role="alert"></p>' +
+    '<p class="nota">Os débitos são sempre descontados, mesmo quando só parte da semana é paga. O que não couber fica para o próximo acerto.</p></div>';
+
+  if (c.pendentes.length) {
+    h += '<div class="card"><h2>Ainda não liberadas</h2><table class="t">' +
+      '<thead><tr><th scope="col">Nº da OS</th><th scope="col">Aparelho</th><th scope="col">Situação</th><th scope="col" class="num">Previsão</th></tr></thead><tbody>' +
+      c.pendentes.map(o => '<tr class="clicavel" data-ir="os/' + esc(o.loja) + '/' + esc(o.id) + '">' +
+        '<td style="font-weight:600">' + esc(o.numero) + '</td><td>' + esc((o.aparelho || {}).modelo) + '</td>' +
+        '<td>' + chipStatus(o.status) + '</td>' +
+        '<td class="num" style="color:#5E5E5A">R$ ' + reais(valorTecnicoCent(o)) + '</td></tr>').join('') +
+      '</tbody></table><p class="nota">Só entram no acerto depois que a loja fecha a OS com todos os comprovantes.</p></div>';
+  }
+
+  // o resumo e o botão de pagar
+  const q = c.marcadas.length;
+  h += '<div class="card" style="background:#151515;color:#fff;border-color:#151515">' +
+    '<div style="font-size:13px;color:#D6D4CE">Total a pagar a ' + esc(tec.nome) + '</div>' +
+    '<div style="font-size:32px;font-weight:700;margin:4px 0 0">R$ ' + reais(c.conta.liquidoCent) + '</div>' +
+    '<div style="font-size:13px;color:#D6D4CE;margin-top:10px;padding-top:10px;border-top:1px solid #4A4A47;line-height:1.7">' +
+      'Metade das ' + q + ' OS marcadas: R$ ' + reais(c.brutoCent) + '<br>' +
+      'Débitos descontados: −R$ ' + reais(c.conta.descontadoCent) + '</div>' +
+    (c.conta.sobraCent ? '<div style="font-size:13px;color:#F9A46B;margin-top:8px;font-weight:600">Sobram R$ ' +
+      reais(c.conta.sobraCent) + ' de débito para o próximo acerto.</div>' : '') +
+    '</div>';
+
+  if (_pag.fase === 'aviso') {
+    h += '<div class="card" style="background:#FBE3E1;border-color:#B3261E" role="alertdialog">' +
+      '<h2 style="color:#8E1B12">Você não marcou todas as OS da semana</h2>' +
+      '<p style="margin:0 0 14px">Vão ser pagas ' + q + ' de ' + c.liberadas.length + ', num total de R$ ' + reais(c.conta.liquidoCent) +
+      ' já com os débitos descontados. As outras continuam liberadas e aparecem no próximo acerto.</p>' +
+      '<div class="linha"><button class="btn" type="button" id="pg-confirmar">Sim, pagar só as marcadas</button>' +
+      '<button class="btn btn-linha" type="button" id="pg-voltar">Voltar e revisar</button></div></div>';
+  } else {
+    h += '<div class="card"><h2>Registrar pagamento</h2><form class="linha" id="pg-form" autocomplete="off">' +
+      '<div class="campo" style="flex:0 1 180px"><label class="lb" for="pg-data">Data do pagamento</label>' +
+        '<input class="fi" id="pg-data" type="date" value="' + esc(hojeIso()) + '"></div>' +
+      '<div class="campo" style="flex:0 1 160px"><label class="lb" for="pg-forma">Forma</label>' +
+        '<select class="fi" id="pg-forma">' + Object.keys(FORMAS).map(f =>
+          '<option value="' + f + '"' + (f === 'pix' ? ' selected' : '') + '>' + esc(FORMAS[f]) + '</option>').join('') + '</select></div>' +
+      '<button class="btn" type="submit" id="pg-pagar"' + (q ? '' : ' disabled') + '>Pagar ' + q + ' OS</button></form>' +
+      '<p class="erro" id="pg-erro" role="alert">' + esc(_pag.erro || '') + '</p>' +
+      '<p class="nota">O pagamento fica registrado aqui. O lançamento da saída no financeiro continua sendo feito por você.</p></div>';
+  }
+
+  h += '<div class="card" style="background:#FDEBDD;border-color:#F2B98F"><h2>Para lançar no financeiro</h2>' +
+    '<p style="margin:0 0 10px">O sistema de Manutenção não cria a saída sozinho. Use este resumo:</p>' +
+    '<div style="font-size:15px;line-height:1.7"><b>Pagamento técnico — semana ' + esc(dataBr(sabadoDaSemana(_pag.semana))) +
+    ' a ' + esc(dataBr(_pag.semana)) + '</b><br>R$ ' + reais(c.conta.liquidoCent) + ' · ' + esc(tec.nome) + ' · ' + q + ' OS</div></div>';
+
+  $('conteudo').innerHTML = h;
+  ligarPagamento();
+}
+
+function ligarPagamento() {
+  const redesenha = () => desenharPagamento();
+  const t = $('pg-tec'); if (t) t.addEventListener('change', ev => {
+    _pag.uid = ev.target.value; _pag.marcadas = {}; _pag.fase = 'normal'; _pag.erro = '';
+    telaPagamento();
+  });
+  const ant = $('pg-ant'); if (ant) ant.addEventListener('click', () => {
+    _pag.semana = semanaVizinha(_pag.semana, -1); _pag.marcadas = {}; _pag.fase = 'normal'; redesenha();
+  });
+  const prox = $('pg-prox'); if (prox) prox.addEventListener('click', () => {
+    _pag.semana = semanaVizinha(_pag.semana, 1); _pag.marcadas = {}; _pag.fase = 'normal'; redesenha();
+  });
+  $('conteudo').querySelectorAll('[data-pag-os]').forEach(cx => cx.addEventListener('change', () => {
+    _pag.marcadas[cx.dataset.pagOs] = cx.checked; _pag.fase = 'normal'; redesenha();
+  }));
+  const todas = $('pg-todas'); if (todas) todas.addEventListener('change', () => {
+    contasDoAcerto().liberadas.forEach(o => { _pag.marcadas[chaveDaOS(o)] = todas.checked; });
+    _pag.fase = 'normal'; redesenha();
+  });
+  const f = $('pg-form'); if (f) f.addEventListener('submit', pedirPagamento);
+  const cf = $('pg-confirmar'); if (cf) cf.addEventListener('click', () => gravarPagamento());
+  const vl = $('pg-voltar'); if (vl) vl.addEventListener('click', () => { _pag.fase = 'normal'; redesenha(); });
+  const fd = $('pg-deb-form'); if (fd) fd.addEventListener('submit', lancarDebito);
+}
+
+function pedirPagamento(ev) {
+  ev.preventDefault();
+  const c = contasDoAcerto();
+  if (!c.marcadas.length) return;
+  _pag.data = $('pg-data').value; _pag.forma = $('pg-forma').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(_pag.data)) { _pag.erro = 'Escolha a data do pagamento.'; return desenharPagamento(); }
+  _pag.erro = '';
+  if (c.marcadas.length < c.liberadas.length) { _pag.fase = 'aviso'; return desenharPagamento(); }
+  gravarPagamento();
+}
+
+function gravarPagamento() {
+  const c = contasDoAcerto();
+  if (!c.marcadas.length) return;
+  const tec = (_pag.tecnicos || []).find(t => t.uid === _pag.uid);
+  const acertoId = novoId('ac');
+  const agora = firebase.database.ServerValue.TIMESTAMP;
+  const marca = { em: agora, por: { uid: EU.uid, nome: EU.nome } };
+  const os = {}, debitos = {};
+  c.marcadas.forEach(o => { os[chaveDaOS(o)] = { numero: o.numero, valorCent: valorTecnicoCent(o) }; });
+  c.conta.abatidos.forEach(a => { debitos[a.k] = a.quanto; });
+  const m = {};
+  m['acertos/' + _pag.uid + '/' + acertoId] = Object.assign({
+    tecnico: { uid: _pag.uid, nome: tec.nome }, semanaFim: _pag.semana, data: _pag.data, forma: _pag.forma,
+    brutoCent: c.brutoCent, debitoCent: c.conta.descontadoCent, liquidoCent: c.conta.liquidoCent, os: os
+  }, Object.keys(debitos).length ? { debitos: debitos } : {}, marca);
+  c.marcadas.forEach(o => {
+    m['os/' + o.loja + '/' + o.id + '/acertoTecnico'] = Object.assign({ acerto: acertoId, valorCent: valorTecnicoCent(o) }, marca);
+  });
+  c.conta.abatidos.forEach(a => {
+    m['debitos/' + _pag.uid + '/' + a.k + '/abatidoCent'] = (a.debito.abatidoCent || 0) + a.quanto;
+  });
+  const botao = $('pg-pagar'); if (botao) botao.disabled = true;
+  db.ref().update(m).then(() => {
+    _pag.marcadas = {}; _pag.fase = 'normal'; _pag.erro = '';
+    aviso('Pagamento registrado: R$ ' + reais(c.conta.liquidoCent) + ' para ' + tec.nome + '.');
+    telaPagamento();
+  }).catch(e => {
+    _pag.fase = 'normal'; _pag.erro = mensagemDeGravacao(e); desenharPagamento();
+  });
+}
+
+function lancarDebito(ev) {
+  ev.preventDefault();
+  const erro = m => { $('pg-deb-erro').textContent = m; };
+  const texto = $('pg-deb-txt').value.trim(), valor = centavosDe($('pg-deb-val').value);
+  const numero = $('pg-deb-os').value.trim().toUpperCase();
+  if (texto.length < 3) return erro('Escreva o motivo do débito.');
+  if (valor === null || valor < 1) return erro('Valor inválido.');
+  erro('');
+  const tec = (_pag.tecnicos || []).find(t => t.uid === _pag.uid);
+  const item = Object.assign({
+    tecnico: { uid: _pag.uid, nome: tec.nome }, descricao: texto, valorCent: valor, abatidoCent: 0,
+    em: firebase.database.ServerValue.TIMESTAMP, por: { uid: EU.uid, nome: EU.nome }
+  }, numero ? { numero: numero } : {});
+  db.ref('debitos/' + _pag.uid + '/' + novoId('d')).set(item)
+    .then(() => { aviso('Débito lançado.'); telaPagamento(); })
+    .catch(e => erro(mensagemDeGravacao(e)));
+}
+// ── TELA DO TÉCNICO: MEUS RECEBIMENTOS ─────────────────────────────────────
+let _rec = null;
+
+function telaRecebimentos() {
+  if (EU.perfil !== 'tecnico' && EU.perfil !== 'admin') { navegar('os'); return; }
+  if (!_rec) _rec = { aba: 'semana', semana: sextaDaSemana(Date.now()) };
+  $('conteudo').innerHTML = '<h1>Meus recebimentos</h1><div class="card">Carregando…</div>';
+  const naTela = telaAindaAberta();
+  Promise.all([
+    osDoTecnico(idsDasLojas(), EU.uid),
+    db.ref('debitos/' + EU.uid).once('value').then(s2 => s2.val() || {}).catch(() => ({})),
+    db.ref('acertos/' + EU.uid).once('value').then(s2 => s2.val() || {}).catch(() => ({}))
+  ]).then(([os, debitos, acertos]) => {
+    if (!naTela()) return;
+    _rec.os = os; _rec.debitos = debitos; _rec.acertos = acertos;
+    desenharRecebimentos();
+  }).catch(e => { if (naTela()) $('conteudo').innerHTML = '<div class="card">Não foi possível montar os recebimentos: ' + esc((e && e.message) || 'erro') + '</div>'; });
+}
+
+function desenharRecebimentos() {
+  const sem = _rec.semana;
+  const liberadas = (_rec.os || []).filter(o => liberadaParaPagamento(o) && sextaDaSemana(o.fechamento.em) === sem)
+    .sort((a, b) => a.fechamento.em - b.fechamento.em);
+  const pendentes = (_rec.os || []).filter(o => emAndamento(o)).sort((a, b) => (b.criadaEm || 0) - (a.criadaEm || 0));
+  const bruto = liberadas.reduce((t, o) => t + valorTecnicoCent(o), 0);
+  const abertos = debitosEmAberto(_rec.debitos);
+  const conta = abaterDebitos(abertos, bruto);
+  const acertos = Object.keys(_rec.acertos || {}).map(k => Object.assign({ k: k }, _rec.acertos[k]))
+    .sort((a, b) => (b.em || 0) - (a.em || 0));
+
+  let h = '<h1>Meus recebimentos</h1>' +
+    '<div class="abas" role="tablist">' +
+      ['semana', 'pagas'].map(a => '<button type="button" role="tab" data-aba-rec="' + a + '"' +
+        (_rec.aba === a ? ' aria-current="page"' : '') + '>' + (a === 'semana' ? 'Semana' : 'Pagas') + '</button>').join('') +
+    '</div>';
+
+  if (_rec.aba === 'semana') {
+    h += '<div class="card"><div class="linha" style="gap:8px;align-items:center">' +
+        '<button class="btn btn-linha btn-peq" type="button" id="rec-ant" aria-label="Semana anterior">‹</button>' +
+        '<div style="flex:1;text-align:center;font-weight:600">' + esc(nomeDaSemana(sem)) + '</div>' +
+        '<button class="btn btn-linha btn-peq" type="button" id="rec-prox" aria-label="Próxima semana">›</button>' +
+      '</div></div>' +
+      '<div class="card" style="background:#151515;color:#fff;border-color:#151515">' +
+        '<div style="font-size:13px;color:#D6D4CE">Você vai receber (liberado)</div>' +
+        '<div style="font-size:30px;font-weight:700;margin:4px 0 2px">R$ ' + reais(conta.liquidoCent) + '</div>' +
+        '<div style="font-size:13px;color:#D6D4CE">R$ ' + reais(bruto) + ' de ' + liberadas.length + ' OS liberadas' +
+        (conta.descontadoCent ? ' menos R$ ' + reais(conta.descontadoCent) + ' de débitos' : '') + '</div>' +
+        (conta.sobraCent ? '<div style="font-size:13px;color:#F9A46B;margin-top:8px;font-weight:600">Sobram R$ ' +
+          reais(conta.sobraCent) + ' de débito para a semana seguinte.</div>' : '') +
+      '</div>';
+
+    h += '<div class="card"><h2>Liberadas para pagamento</h2>' +
+      (liberadas.length
+        ? liberadas.map(o => '<div class="ln clicavel" data-ir="os/' + esc(o.loja) + '/' + esc(o.id) + '">' +
+            '<div><b>' + esc(o.numero) + '</b>' +
+              '<div style="margin:3px 0">' + esc((o.aparelho || {}).modelo) + '</div>' +
+              '<div class="nota">R$ ' + reais(valorFinalCent(o)) + ' − peça R$ ' + reais(custoPecasCent(o)) +
+                ' = R$ ' + reais(lucroDivididoCent(o)) + ', meio a meio</div></div>' +
+            '<div class="dir"><div style="font-size:17px;font-weight:700">R$ ' + reais(valorTecnicoCent(o)) + '</div>' +
+              '<span class="chip ok" style="margin-top:6px">Liberado</span></div></div>').join('')
+        : '<p style="margin:0">Nenhuma OS fechada nesta semana.</p>') + '</div>';
+
+    if (abertos.length) {
+      h += '<div class="card"><h2>Débitos descontados</h2>' +
+        abertos.map(d => '<div class="ln">' +
+          '<div><b>' + (d.numero ? esc(d.numero) : 'Sem OS') + '</b>' +
+            '<div style="margin:3px 0">' + esc(d.descricao) + '</div>' +
+            '<div class="nota">lançado em ' + esc(dataHoraBr(d.em)) + '</div></div>' +
+          '<div class="dir" style="font-size:17px;font-weight:700;color:#B3261E">−R$ ' + reais(restanteDoDebito(d)) + '</div></div>').join('') +
+        '<p class="nota">Se os débitos passarem do que você tem a receber, o que sobrar é descontado na semana seguinte.</p></div>';
+    }
+
+    if (pendentes.length) {
+      h += '<div class="card"><h2>Ainda não liberadas</h2>' +
+        pendentes.map(o => '<div class="ln clicavel" data-ir="os/' + esc(o.loja) + '/' + esc(o.id) + '">' +
+          '<div><b>' + esc(o.numero) + '</b>' +
+            '<div style="margin:3px 0">' + esc((o.aparelho || {}).modelo) + '</div>' +
+            '<div>' + chipStatus(o.status) + '</div></div>' +
+          '<div class="dir" style="font-size:17px;font-weight:700;color:#5E5E5A">R$ ' + reais(valorTecnicoCent(o)) + '</div></div>').join('') +
+        '<p class="nota">O valor só entra no pagamento depois que a loja fecha a OS com todos os comprovantes. Os valores em cinza são uma previsão.</p></div>';
+    }
+  } else {
+    const total3 = acertos.slice(0, 3).reduce((t, a) => t + (a.liquidoCent || 0), 0);
+    h += '<div class="card"><div style="font-size:13px;color:#5E5E5A">Recebido nos últimos 3 acertos</div>' +
+      '<div style="font-size:26px;font-weight:700;margin-top:2px">R$ ' + reais(total3) + '</div></div>' +
+      '<div class="card"><h2>Semanas pagas</h2>' +
+      (acertos.length
+        ? acertos.map(a => '<div class="ln">' +
+            '<div><b>' + esc(nomeDaSemana(a.semanaFim)) + '</b>' +
+              '<div class="nota" style="margin-top:4px">' + Object.keys(a.os || {}).length + ' OS · pago em ' +
+              esc(dataBr(a.data)) + ' por ' + esc(FORMAS[a.forma] || a.forma) + '</div></div>' +
+            '<div class="dir"><div style="font-size:17px;font-weight:700">R$ ' + reais(a.liquidoCent) + '</div>' +
+            (a.debitoCent ? '<div class="nota">R$ ' + reais(a.brutoCent) + ' − R$ ' + reais(a.debitoCent) + '</div>' : '') +
+            '</div></div>').join('')
+        : '<p style="margin:0">Nenhum acerto pago ainda.</p>') +
+      '<p class="nota">Quando a loja paga só parte da semana, as OS não pagas aparecem no acerto seguinte.</p></div>';
+  }
+
+  $('conteudo').innerHTML = h;
+  $('conteudo').querySelectorAll('[data-aba-rec]').forEach(b => b.addEventListener('click', () => {
+    _rec.aba = b.dataset.abaRec; desenharRecebimentos();
+  }));
+  const ant = $('rec-ant'); if (ant) ant.addEventListener('click', () => { _rec.semana = semanaVizinha(_rec.semana, -1); desenharRecebimentos(); });
+  const prox = $('rec-prox'); if (prox) prox.addEventListener('click', () => { _rec.semana = semanaVizinha(_rec.semana, 1); desenharRecebimentos(); });
+}
+
+// ── MIGRAÇÃO DOS SERVIÇOS ANTIGOS (etapa 8) ────────────────────────────────
+// Recebe os serviços do controle antigo em JSON e cria uma OS de histórico para cada um:
+// fechada, marcada como migrada, sem anexos nem DOC da venda. É o admin quem roda, uma vez.
+let _mig = { linhas: null, erro: '', andando: '', pronto: null };
+
+function telaMigracao() {
+  if (EU.perfil !== 'admin') { navegar('os'); return; }
+  if (!_mig.tecnicos) {
+    const naTela = telaAindaAberta();
+    $('conteudo').innerHTML = '<h1>Migração dos serviços antigos</h1><div class="card">Carregando…</div>';
+    db.ref('usuarios').once('value').then(snap => {
+      if (!naTela()) return;
+      const us = snap.val() || {};
+      _mig.tecnicos = Object.keys(us).filter(u => us[u].perfil === 'tecnico')
+        .map(u => ({ uid: u, nome: us[u].nome })).sort((a, b) => a.nome.localeCompare(b.nome));
+      telaMigracao();
+    }).catch(() => { _mig.tecnicos = []; telaMigracao(); });
+    return;
+  }
+  $('conteudo').innerHTML =
+    '<h1>Migração dos serviços antigos</h1>' +
+    '<div class="sub">Cria uma OS de histórico para cada serviço do controle antigo. Rode uma vez só.</div>' +
+    (_mig.pronto
+      ? '<div class="card" style="background:#E1F3E4;border-color:#1E5B2D"><h2 style="color:#1E5B2D">Migração feita</h2>' +
+        '<p style="margin:0">' + esc(_mig.pronto) + '</p></div>'
+      : '') +
+    '<div class="card"><h2>1. Colar os serviços</h2>' +
+      '<p style="margin:0 0 10px">Cole aqui o JSON com os serviços. Cada item precisa de: <code>loja</code> (bac, ara ou opn), ' +
+      '<code>cliente</code>, <code>aparelho</code>, <code>servico</code>, <code>entrada</code> e <code>conclusao</code> ' +
+      '(datas AAAA-MM-DD), <code>valorCent</code>, <code>pecaCent</code>, <code>pago</code> (true ou false) e ' +
+      '<code>origem</code> (financeiro ou planilha).</p>' +
+      '<textarea class="fi" id="mig-json" style="min-height:150px;font-family:ui-monospace,monospace;font-size:13px" ' +
+        'placeholder=\'[{"loja":"ara","cliente":"Fulano","aparelho":"Moto G23", …}]\'></textarea>' +
+      '<div class="linha" style="margin-top:12px">' +
+        '<div class="campo" style="flex:0 1 260px"><label class="lb" for="mig-tec">Técnico destes serviços</label>' +
+          (_mig.tecnicos.length
+            ? '<select class="fi" id="mig-tec">' + _mig.tecnicos.map(t =>
+                '<option value="' + esc(t.uid) + '"' + (t.uid === _mig.tecUid ? ' selected' : '') + '>' + esc(t.nome) + '</option>').join('') + '</select>'
+            : '<div class="fi" style="display:flex;align-items:center;color:#8E1B12">nenhum técnico cadastrado</div>') +
+        '</div>' +
+        '<button class="btn btn-linha" type="button" id="mig-conferir">Conferir</button></div>' +
+      '<p class="erro" id="mig-erro" role="alert">' + esc(_mig.erro) + '</p></div>' +
+    '<div id="mig-previa"></div>';
+  $('mig-conferir').addEventListener('click', conferirMigracao);
+  if (_mig.linhas) desenharPreviaMigracao();
+}
+
+// lê o JSON colado e diz, antes de gravar, exatamente o que vai entrar
+function conferirMigracao() {
+  const erro = m => { _mig.erro = m; $('mig-erro').textContent = m; $('mig-previa').innerHTML = ''; _mig.linhas = null; };
+  let dados;
+  try { dados = JSON.parse($('mig-json').value); } catch (e) { return erro('O texto colado não é um JSON válido.'); }
+  if (!Array.isArray(dados) || !dados.length) return erro('Esperava uma lista de serviços.');
+  const problemas = [];
+  const linhas = dados.map((d, i) => {
+    const onde = 'item ' + (i + 1);
+    if (!LOJAS[d.loja]) problemas.push(onde + ': loja desconhecida (' + d.loja + ')');
+    ['cliente', 'aparelho', 'servico'].forEach(c => {
+      if (!d[c] || String(d[c]).trim().length < 2) problemas.push(onde + ': falta ' + c);
+    });
+    ['entrada', 'conclusao'].forEach(c => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d[c] || '')) problemas.push(onde + ': ' + c + ' fora do formato AAAA-MM-DD');
+    });
+    if (typeof d.valorCent !== 'number' || d.valorCent < 0) problemas.push(onde + ': valorCent inválido');
+    if (typeof d.pecaCent !== 'number' || d.pecaCent < 0) problemas.push(onde + ': pecaCent inválido');
+    if (d.origem !== 'financeiro' && d.origem !== 'planilha') problemas.push(onde + ': origem precisa ser financeiro ou planilha');
+    return d;
+  });
+  if (problemas.length) return erro(problemas.slice(0, 6).join(' · ') + (problemas.length > 6 ? ' · e mais ' + (problemas.length - 6) : ''));
+  if (!_mig.tecnicos.length) return erro('Cadastre o técnico em Acessos antes de migrar.');
+  _mig.tecUid = $('mig-tec').value;
+  _mig.erro = ''; _mig.linhas = linhas;
+  telaMigracao();
+}
+
+function desenharPreviaMigracao() {
+  const ls = _mig.linhas;
+  const porLoja = {};
+  ls.forEach(d => { porLoja[d.loja] = (porLoja[d.loja] || 0) + 1; });
+  const soma = f => ls.reduce((t, d) => t + f(d), 0);
+  const pagas = ls.filter(d => d.pago).length;
+  const tecnico = soma(d => Math.round(Math.max(0, d.valorCent - d.pecaCent) / 2));
+  const aPagar = ls.filter(d => !d.pago).reduce((t, d) => t + Math.round(Math.max(0, d.valorCent - d.pecaCent) / 2), 0);
+  const item = (rot, val) => '<div><dt>' + esc(rot) + '</dt><dd>' + esc(val) + '</dd></div>';
+  $('mig-previa').innerHTML =
+    '<div class="card"><h2>2. Conferir antes de gravar</h2><dl class="dados">' +
+      item('Serviços', String(ls.length)) +
+      item('Por loja', Object.keys(porLoja).map(l => LOJAS[l] + ': ' + porLoja[l]).join(' · ')) +
+      item('Valor dos serviços', 'R$ ' + reais(soma(d => d.valorCent))) +
+      item('Custo das peças', 'R$ ' + reais(soma(d => d.pecaCent))) +
+      item('Metade do técnico', 'R$ ' + reais(tecnico)) +
+      item('Técnico', ((_mig.tecnicos || []).find(t => t.uid === _mig.tecUid) || {}).nome || '—') +
+      item('Já pagas ao técnico', pagas + ' de ' + ls.length) +
+      item('Vai entrar no próximo acerto', 'R$ ' + reais(aPagar)) +
+    '</dl>' +
+    '<div class="aviso" style="margin-top:14px">As OS entram <b>fechadas e marcadas como migradas</b>, sem anexos, sem DOC da venda e sem CPF do cliente. ' +
+    'As marcadas como já pagas recebem um carimbo de acerto antigo e não entram no pagamento do técnico.</div>' +
+    '<div class="linha" style="margin-top:14px"><button class="btn" type="button" id="mig-gravar">Gravar ' + ls.length + ' OS de histórico</button></div>' +
+    '<p class="nota" id="mig-andando">' + esc(_mig.andando) + '</p>' +
+    '<p class="erro" id="mig-erro2" role="alert"></p></div>';
+  $('mig-gravar').addEventListener('click', gravarMigracao);
+}
+
+const TAG_MIGRADA = 'migrado';
+
+// grava uma OS por vez, em ordem, para o número de cada loja sair certinho
+function gravarMigracao() {
+  const ls = _mig.linhas.slice();
+  const botao = $('mig-gravar'); botao.disabled = true;
+  const andando = m => { _mig.andando = m; const el = $('mig-andando'); if (el) el.textContent = m; };
+  const erro = m => { const el = $('mig-erro2'); if (el) el.textContent = m; botao.disabled = false; };
+  // a tag precisa existir para as OS poderem apontar para ela
+  db.ref('tags/' + TAG_MIGRADA).once('value')
+    .then(sn => sn.val() ? null : db.ref('tags/' + TAG_MIGRADA).set({ nome: 'Serviço migrado', exigePeca: false, ativo: true }))
+    .then(() => {
+      let feitas = 0;
+      const proxima = () => {
+        if (!ls.length) {
+          _mig.pronto = feitas + ' OS de histórico criadas.';
+          _mig.linhas = null; _mig.andando = '';
+          aviso('Migração feita: ' + feitas + ' OS.');
+          return telaMigracao();
+        }
+        const d = ls.shift();
+        andando('gravando ' + (feitas + 1) + ' de ' + (feitas + 1 + ls.length) + '…');
+        return gravarUmaMigrada(d).then(() => { feitas++; return proxima(); });
+      };
+      return proxima();
+    })
+    .catch(e => erro('Parou no meio: ' + ((e && e.message) || 'erro') + '. As OS já gravadas continuam lá; tire da lista as que entraram antes de tentar de novo.'));
+}
+
+function gravarUmaMigrada(d) {
+  const ano = +d.conclusao.slice(0, 4);
+  return proximoNumero(d.loja, ano).then(seq => {
+    const id = ano + '-' + String(seq).padStart(4, '0');
+    const sigla = { bac: 'BAC', ara: 'ARA', opn: 'OPN' }[d.loja];
+    const emEntrada = new Date(d.entrada + 'T12:00:00').getTime();
+    const emConclusao = new Date(d.conclusao + 'T12:00:00').getTime();
+    const agora = firebase.database.ServerValue.TIMESTAMP;
+    const eu = { uid: EU.uid, nome: EU.nome };
+    const escolhido = (_mig.tecnicos || []).find(t => t.uid === _mig.tecUid);
+    const tecnico = d.tecnico || (escolhido ? { uid: escolhido.uid, nome: escolhido.nome } : null);
+    const valorTec = Math.round(Math.max(0, d.valorCent - d.pecaCent) / 2);
+    const os = {
+      numero: sigla + '-' + id, seq: seq, ano: ano, loja: d.loja, status: 'fechada',
+      criadaEm: emEntrada, criadaPor: eu,
+      cliente: { nome: String(d.cliente).slice(0, 80), telefone: String(d.telefone || '').slice(0, 20) },
+      aparelho: { modelo: String(d.aparelho).slice(0, 60), defeito: String(d.servico).slice(0, 300),
+                  estado: 'Serviço migrado do controle antigo; o estado de entrada não foi registrado na época.' },
+      tags: { [TAG_MIGRADA]: true },
+      orcamentoCent: d.valorCent, prazo: d.conclusao,
+      valorFinalCent: d.valorCent, pagoCent: d.valorCent,
+      servicoFeito: { texto: String(d.servico).slice(0, 1000), em: emConclusao, por: tecnico || eu },
+      entrega: { em: emConclusao, por: eu },
+      fechamento: { em: emConclusao, por: eu },
+      migrada: Object.assign({ origem: d.origem, em: agora, por: eu },
+        d.pecaCent ? { pecasCent: d.pecaCent } : {},
+        d.observacao ? { observacao: String(d.observacao).slice(0, 500) } : {})
+    };
+    if (tecnico) os.tecnico = { uid: tecnico.uid, nome: tecnico.nome };
+    if (d.pago && tecnico) {
+      os.acertoTecnico = { acerto: 'migrado-' + (d.sextaAcerto || d.conclusao), valorCent: valorTec, em: agora, por: eu };
+    }
+    return db.ref('os/' + d.loja + '/' + id).set(os);
+  });
+}
+
+function telaAcessos() {
+  $('conteudo').innerHTML =
+    '<h1>Acessos</h1><div class="sub">Quem pode entrar no sistema. O admin cria os acessos e define a senha inicial; cada um troca a sua depois em “Minha senha”.</div>' +
+    '<div class="card"><h2>Serviços antigos</h2>' +
+      '<p style="margin:0 0 12px">Trazer para cá os serviços que estavam no controle antigo, como OS de histórico. É uma operação de uma vez só.</p>' +
+      '<button class="btn btn-linha" type="button" data-ir="migracao">Migrar serviços antigos</button></div>' +
+    '<div class="card"><h2>Novo acesso</h2><form class="linha" id="ac-form" autocomplete="off">' +
+    '<div class="campo"><label class="lb" for="ac-nome">Nome</label><input class="fi" id="ac-nome" maxlength="60"></div>' +
+    '<div class="campo"><label class="lb" for="ac-user">Usuário</label><input class="fi" id="ac-user" maxlength="30" autocapitalize="none" spellcheck="false"></div>' +
+    '<div class="campo"><label class="lb" for="ac-pass">Senha inicial</label><input class="fi" id="ac-pass" type="password" autocomplete="new-password"></div>' +
+    '<div class="campo"><label class="lb" for="ac-perfil">Perfil</label><select class="fi" id="ac-perfil">' +
+    '<option value="vendedor">Vendedor</option><option value="tecnico">Técnico</option><option value="admin">Admin</option></select></div>' +
+    '<div class="campo" id="ac-lojas-campo"><span class="lb">Lojas</span><div class="opcoes" id="ac-lojas">' +
+    Object.keys(LOJAS).map(l => '<label><input type="checkbox" value="' + l + '"> ' + esc(LOJAS[l]) + '</label>').join('') + '</div></div>' +
+    '<button class="btn" type="submit" id="ac-criar">Criar acesso</button></form>' +
+    '<p class="erro" id="ac-erro" role="alert"></p>' +
+    '<p class="nota">O admin enxerga as três lojas. Guarde a senha inicial para entregar à pessoa.</p></div>' +
+    '<div class="card"><h2>Pessoas com acesso</h2><div id="ac-lista">Carregando…</div></div>';
+  $('ac-form').addEventListener('submit', criarAcesso);
+  $('ac-perfil').addEventListener('change', () => { $('ac-lojas-campo').hidden = $('ac-perfil').value === 'admin'; });
+  const ref = db.ref('usuarios');
+  const cb = ref.on('value', snap => { _usuarios = snap.val() || {}; desenharAcessos(); }, e => {
+    $('ac-lista').textContent = 'Não foi possível ler os usuários: ' + ((e && e.message) || 'erro');
+  });
+  ouvinteAtual = () => ref.off('value', cb);
+}
+
+function desenharAcessos() {
+  const el = $('ac-lista');
+  const linhas = Object.keys(_usuarios).map(uid => Object.assign({ uid: uid }, _usuarios[uid]))
+    .sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
+  if (!linhas.length) { el.textContent = 'Nenhum usuário cadastrado.'; return; }
+  el.innerHTML = '<table class="t"><thead><tr><th scope="col">Nome</th><th scope="col">Usuário</th><th scope="col">Perfil</th><th scope="col">Lojas</th><th scope="col">Situação</th><th scope="col"></th></tr></thead><tbody>' +
+    linhas.map(u => {
+      const eu = u.uid === EU.uid, ativo = u.ativo === true;
+      return '<tr data-uid="' + esc(u.uid) + '"><td>' + esc(u.nome) + (eu ? ' <span class="chip">você</span>' : '') + '</td><td>' + esc(u.usuario) + '</td>' +
+        '<td>' + esc(PERFIS[u.perfil] || u.perfil) + '</td>' +
+        '<td>' + (u.perfil === 'admin' ? 'Todas' : (Object.keys(u.lojas || {}).map(l => esc(LOJAS[l] || l)).join(', ') || '—')) + '</td>' +
+        '<td><span class="chip ' + (ativo ? 'ok' : 'off') + '">' + (ativo ? 'Ativo' : 'Desativado') + '</span></td>' +
+        '<td style="text-align:right">' + (eu ? '' : '<button class="btn btn-linha btn-peq" type="button" data-acao="' + (ativo ? 'desativar' : 'ativar') + '">' + (ativo ? 'Desativar' : 'Ativar') + '</button>') + '</td></tr>';
+    }).join('') + '</tbody></table>' +
+    '<p class="nota">Desativar tira o acesso na hora, e o histórico da pessoa continua nas OS. Não há como apagar um acesso.</p>';
+  el.querySelectorAll('button[data-acao]').forEach(b => b.addEventListener('click', () => {
+    const tr = b.closest('tr');
+    b.disabled = true;
+    db.ref('usuarios/' + tr.dataset.uid + '/ativo').set(b.dataset.acao === 'ativar')
+      .then(() => aviso(b.dataset.acao === 'ativar' ? 'Acesso liberado.' : 'Acesso desativado.'))
+      .catch(e => { b.disabled = false; aviso('Não deu para mudar: ' + ((e && e.message) || 'erro')); });
+  }));
+}
+
+// Cria o login numa segunda conexão com o Firebase, para o admin não ser desconectado,
+// e grava o cadastro pela conexão do admin (que é quem as regras do banco autorizam).
+function authDoCriador() {
+  let app;
+  try { app = firebase.app('criador'); } catch (e) { app = firebase.initializeApp(FIREBASE_CONFIG, 'criador'); }
+  const a = app.auth();
+  return Promise.resolve(a.setPersistence(firebase.auth.Auth.Persistence.NONE)).catch(() => {}).then(() => a);
+}
+
+function criarAcesso(ev) {
+  ev.preventDefault();
+  const nome = $('ac-nome').value.trim(), usuario = $('ac-user').value.trim().toLowerCase();
+  const senha = $('ac-pass').value, perfil = $('ac-perfil').value;
+  const lojas = {};
+  $('ac-lojas').querySelectorAll('input:checked').forEach(c => { lojas[c.value] = true; });
+  const erro = m => { $('ac-erro').textContent = m; };
+  if (!nome || nome.length > 60) return erro('Digite o nome (até 60 letras).');
+  if (!/^[a-z0-9._-]{3,30}$/.test(usuario)) return erro('Usuário: de 3 a 30 caracteres, só minúsculas, números, ponto, traço e sublinhado.');
+  if (Object.keys(_usuarios).some(uid => _usuarios[uid].usuario === usuario)) return erro('Já existe alguém com esse usuário.');
+  if (senha.length < 8) return erro('A senha inicial precisa ter pelo menos 8 caracteres.');
+  if (perfil !== 'admin' && !Object.keys(lojas).length) return erro('Marque pelo menos uma loja.');
+  erro('');
+  const btn = $('ac-criar'); btn.disabled = true;
+  const cadastro = { nome: nome, usuario: usuario, perfil: perfil, ativo: true };
+  if (perfil !== 'admin') cadastro.lojas = lojas;
+  let criador = null, novo = null;
+  authDoCriador()
+    .then(a => { criador = a; return a.createUserWithEmailAndPassword(emailDoUsuario(usuario), senha); })
+    .then(cred => { novo = cred.user; return db.ref('usuarios/' + cred.user.uid).set(cadastro); })
+    .then(() => {
+      $('ac-form').reset(); $('ac-lojas-campo').hidden = false;
+      aviso('Acesso de ' + nome + ' criado.');
+      return criador.signOut().catch(() => {});
+    })
+    .catch(e => {
+      const code = (e && e.code) || '';
+      let msg;
+      if (code === 'auth/email-already-in-use') msg = 'Esse usuário já existe na autenticação. Escolha outro nome de usuário.';
+      else if (code === 'auth/weak-password') msg = 'Senha fraca demais. Use pelo menos 8 caracteres.';
+      else if (code === 'auth/network-request-failed') msg = 'Sem conexão com a internet.';
+      else msg = 'Não deu para criar o acesso: ' + ((e && e.message) || 'erro');
+      // se o login foi criado mas o cadastro falhou, apaga o login para não deixar sobra
+      const limpar = novo && novo.delete ? Promise.resolve(novo.delete()).catch(() => {}) : Promise.resolve();
+      return limpar.then(() => criador ? criador.signOut().catch(() => {}) : null).then(() => erro(msg));
+    })
+    .then(() => { btn.disabled = false; });
+}
+
+// ── MINHA SENHA ─────────────────────────────────────────────────────────────
+function abrirMinhaSenha() {
+  $('ms-atual').value = ''; $('ms-nova').value = ''; $('ms-nova2').value = '';
+  $('ms-erro').textContent = '';
+  $('overlay').hidden = false;
+  $('ms-atual').focus();
+}
+function fecharMinhaSenha() { $('overlay').hidden = true; }
+
+function trocarMinhaSenha(ev) {
+  ev.preventDefault();
+  const atual = $('ms-atual').value, nova = $('ms-nova').value, nova2 = $('ms-nova2').value;
+  const erro = m => { $('ms-erro').textContent = m; };
+  if (!atual) return erro('Digite a senha atual.');
+  if (nova.length < 8) return erro('A senha nova precisa ter pelo menos 8 caracteres.');
+  if (nova !== nova2) return erro('As duas senhas novas não são iguais.');
+  erro('');
+  const btn = $('ms-salvar'); btn.disabled = true;
+  const u = auth.currentUser;
+  const cred = firebase.auth.EmailAuthProvider.credential(u.email, atual);
+  Promise.resolve(u.reauthenticateWithCredential(cred))
+    .then(() => u.updatePassword(nova))
+    .then(() => { fecharMinhaSenha(); aviso('Senha alterada.'); })
+    .catch(e => {
+      const code = (e && e.code) || '';
+      if (code === 'auth/weak-password') erro('Senha fraca demais. Use pelo menos 8 caracteres.');
+      else if (code === 'auth/network-request-failed') erro('Sem conexão com a internet.');
+      else erro('A senha atual está incorreta.');
+    })
+    .then(() => { btn.disabled = false; });
+}
+
+// ── TAGS DE SERVIÇO (admin) ─────────────────────────────────────────────────
+let _tags = {};
+function telaTags() {
+  $('conteudo').innerHTML =
+    '<h1>Tags de serviço</h1><div class="sub">Os tipos de serviço que a loja escolhe ao abrir a OS. Tag “Sem peça” dispensa o comprovante da peça.</div>' +
+    '<div class="card"><h2>Nova tag</h2><form class="linha" id="tg-form">' +
+    '<div class="campo"><label class="lb" for="tg-nome">Nome</label><input class="fi" id="tg-nome" maxlength="40" autocomplete="off"></div>' +
+    '<div><span class="lb">Precisa de peça?</span><div class="opcoes"><label><input type="radio" name="tg-peca" value="1" checked> Com peça</label><label><input type="radio" name="tg-peca" value="0"> Sem peça</label></div></div>' +
+    '<button class="btn" type="submit">Adicionar</button></form><p class="erro" id="tg-erro" role="alert"></p></div>' +
+    '<div class="card"><h2>Tags cadastradas</h2><div id="tg-lista">Carregando…</div></div>';
+  $('tg-form').addEventListener('submit', adicionarTag);
+  const ref = db.ref('tags');
+  const cb = ref.on('value', snap => { _tags = snap.val() || {}; desenharTags(); }, e => {
+    $('tg-lista').textContent = 'Não foi possível ler as tags: ' + ((e && e.message) || 'erro');
+  });
+  ouvinteAtual = () => ref.off('value', cb);
+}
+
+function desenharTags() {
+  const el = $('tg-lista'); if (!el) return;
+  const ids = Object.keys(_tags);
+  if (!ids.length) {
+    el.innerHTML = '<p style="margin:0 0 12px">Nenhuma tag cadastrada ainda.</p><button class="btn btn-linha" type="button" id="tg-padrao">Carregar as tags padrão</button>';
+    $('tg-padrao').addEventListener('click', carregarTagsPadrao);
+    return;
+  }
+  const grupo = (titulo, comPeca) => {
+    const linhas = ids.filter(id => (_tags[id].exigePeca === true) === comPeca)
+      .sort((a, b) => String(_tags[a].nome).localeCompare(String(_tags[b].nome), 'pt-BR'));
+    return '<h3 style="margin:18px 0 8px;font-size:14px">' + titulo + '</h3>' + (linhas.length
+      ? '<table class="t"><tbody>' + linhas.map(id => {
+        const t = _tags[id], on = t.ativo === true;
+        return '<tr data-id="' + esc(id) + '"><td style="width:55%">' + esc(t.nome) + '</td><td><span class="chip ' + (on ? 'ok' : 'off') + '">' + (on ? 'Ativa' : 'Desativada') + '</span></td>' +
+          '<td style="text-align:right"><button class="btn btn-linha btn-peq" type="button" data-acao="renomear">Renomear</button> ' +
+          '<button class="btn btn-linha btn-peq" type="button" data-acao="alternar">' + (on ? 'Desativar' : 'Ativar') + '</button></td></tr>';
+      }).join('') + '</tbody></table>' : '<p class="nota" style="margin:0">Nenhuma.</p>');
+  };
+  el.innerHTML = grupo('Com peça', true) + grupo('Sem peça', false) +
+    '<p class="nota">Tag desativada não aparece para a loja, mas continua valendo nas OS que já a usam. Não há como apagar uma tag em uso.</p>';
+  el.querySelectorAll('button[data-acao]').forEach(b => b.addEventListener('click', () => { const tr = b.closest('tr'); acaoTag(tr.dataset.id, b.dataset.acao, tr); }));
+}
+
+function nomeTagValido(n) { n = String(n || '').trim(); return n.length >= 2 && n.length <= 40 ? n : null; }
+
+function adicionarTag(ev) {
+  ev.preventDefault();
+  const nome = nomeTagValido($('tg-nome').value);
+  if (!nome) { $('tg-erro').textContent = 'Digite um nome de 2 a 40 letras.'; return; }
+  if (tagDuplicada(nome)) { $('tg-erro').textContent = 'Já existe uma tag com esse nome.'; return; }
+  $('tg-erro').textContent = '';
+  const exigePeca = document.querySelector('input[name=tg-peca]:checked').value === '1';
+  db.ref('tags/' + novoId('t')).set({ nome, exigePeca, ativo: true })
+    .then(() => { $('tg-nome').value = ''; aviso('Tag adicionada.'); })
+    .catch(e => { $('tg-erro').textContent = 'Não foi possível salvar: ' + ((e && e.message) || 'erro'); });
+}
+
+function tagDuplicada(nome, ignorarId) {
+  return Object.keys(_tags).some(id => id !== ignorarId && String(_tags[id].nome).toLowerCase() === nome.toLowerCase());
+}
+
+function acaoTag(id, acao, tr) {
+  const t = _tags[id]; if (!t) return;
+  if (acao === 'alternar') {
+    db.ref('tags/' + id + '/ativo').set(t.ativo !== true).catch(e => aviso('Não foi possível salvar: ' + ((e && e.message) || 'erro')));
+    return;
+  }
+  // renomear: a própria linha vira um campo de edição
+  const celNome = tr.children[0], celBotoes = tr.children[2];
+  celNome.innerHTML = '<input class="fi" aria-label="Novo nome da tag" maxlength="40" value="' + esc(t.nome) + '" style="min-height:38px">';
+  const campo = celNome.firstChild; campo.focus(); campo.select();
+  celBotoes.innerHTML = '<button class="btn btn-peq" type="button" data-salvar>Salvar</button> <button class="btn btn-linha btn-peq" type="button" data-cancelar>Cancelar</button>';
+  const salvar = () => {
+    const n = nomeTagValido(campo.value);
+    if (!n) { aviso('Digite um nome de 2 a 40 letras.'); return; }
+    if (n === t.nome) { desenharTags(); return; }
+    if (tagDuplicada(n, id)) { aviso('Já existe uma tag com esse nome.'); return; }
+    db.ref('tags/' + id + '/nome').set(n).catch(e => aviso('Não foi possível salvar: ' + ((e && e.message) || 'erro')));
+  };
+  celBotoes.querySelector('[data-salvar]').addEventListener('click', salvar);
+  celBotoes.querySelector('[data-cancelar]').addEventListener('click', desenharTags);
+  campo.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); salvar(); } else if (ev.key === 'Escape') desenharTags(); });
+}
+
+function carregarTagsPadrao() {
+  Promise.all(TAGS_PADRAO.map(([nome, exigePeca]) => db.ref('tags/' + novoId('t')).set({ nome, exigePeca, ativo: true })))
+    .then(() => aviso('Tags padrão carregadas.'))
+    .catch(e => aviso('Não foi possível salvar: ' + ((e && e.message) || 'erro')));
+}
+
+// ── LIGAÇÕES ────────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  $('form-login').addEventListener('submit', entrar);
+  $('form-primeiro').addEventListener('submit', criarPrimeiroAdmin);
+  $('p-voltar').addEventListener('click', voltarAoLogin);
+  $('btn-sair').addEventListener('click', sair);
+  $('btn-senha').addEventListener('click', abrirMinhaSenha);
+  $('ms-cancelar').addEventListener('click', fecharMinhaSenha);
+  $('form-senha').addEventListener('submit', trocarMinhaSenha);
+  $('overlay').addEventListener('click', ev => { if (ev.target === $('overlay')) fecharMinhaSenha(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('overlay').hidden) fecharMinhaSenha(); });
+  $('sa-sair').addEventListener('click', () => { if (auth) auth.signOut(); mostrar('tela-login'); });
+  $('nav').addEventListener('click', ev => {
+    const a = ev.target.closest('a[data-aba]'); if (!a) return;
+    ev.preventDefault(); navegar(a.dataset.aba);
+  });
+  // links internos do conteúdo (lista de OS, migalhas) navegam sem recarregar
+  $('conteudo').addEventListener('click', ev => {
+    const a = ev.target.closest('[data-ir]'); if (!a) return;
+    ev.preventDefault(); navegar(a.dataset.ir);
+  });
+  // fora do sistema, o endereço também troca entre o login e o primeiro acesso (sem precisar recarregar)
+  window.addEventListener('hashchange', () => {
+    if (EU) { desenharRota(); return; }
+    if (criandoAdmin || !auth) return;
+    mostrar(location.hash === '#primeiro-acesso' ? 'tela-primeiro' : 'tela-login');
+  });
+  iniciar();
+});
+</script>
+</body>
+</html>

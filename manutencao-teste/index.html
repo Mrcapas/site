@@ -149,7 +149,7 @@ textarea.fi{min-height:84px;resize:vertical;font:inherit}
 </style>
 </head>
 <body>
-<div class="faixa-teste" id="faixa-teste">Ambiente de teste: não use dados reais de clientes aqui.</div>
+<div class="faixa-teste" id="faixa-teste">Atenção: esta página usa o MESMO banco de dados de <b>/manutencao/</b>. Tudo que você fizer aqui é real.</div>
 
 <section id="tela-config" class="centro" hidden>
   <div class="caixa card">
@@ -245,7 +245,7 @@ const FIREBASE_CONFIG = {
 };
 // Endereço do Apps Script que guarda os anexos na pasta privada do Drive (veja o LEIA-ME).
 const ANEXOS_URL = 'https://script.google.com/macros/s/AKfycbw5zLtS43WnRsnmQdop2XksfwGWlbIxBKj2zctmGmwWGws74XsfTybWMB_g7m4YxB78/exec';
-const AMBIENTE_TESTE = true; // vira false só quando o dono mandar publicar em /manutencao/
+const AMBIENTE_TESTE = true; // esta cópia é a de trabalho; aponta para o MESMO banco de /manutencao/
 
 const DOMINIO_LOGIN = '@mrcapas.local';
 const LOJAS = { bac: 'Bacaxá', ara: 'Araruama Centro', opn: 'Open Mall' };

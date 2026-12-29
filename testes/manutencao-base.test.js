@@ -110,7 +110,10 @@ const abrir = (browser, srv, opts = {}) => abrirCliente(browser, srv, 'c', opts.
   await rodar(browser, 'B2', 'login: erro de senha, entrada correta e nome na barra', async srv => {
     const c = await abrir(browser, srv, { semLogin: true });
     await c.page.waitForSelector('#tela-login:not([hidden])');
-    confere(await visivel(c.page, '#faixa-teste'), 'B2: a faixa de ambiente de teste deveria aparecer');
+    // a faixa só aparece onde AMBIENTE_TESTE é true: some na cópia de produção, aparece em /manutencao-teste/
+    const ehTeste = await c.page.evaluate(() => AMBIENTE_TESTE);
+    confere(await visivel(c.page, '#faixa-teste') === ehTeste,
+      'B2: a faixa de ambiente deveria ' + (ehTeste ? 'aparecer no teste' : 'sumir na produção'));
     await c.page.fill('#l-user', 'admin'); await c.page.fill('#l-pass', 'errada'); await c.page.click('#l-entrar');
     await c.page.waitForFunction(() => document.getElementById('l-erro').textContent.length > 0);
     confere((await c.page.textContent('#l-erro')).includes('incorretos'), 'B2: deveria dizer usuário ou senha incorretos');
@@ -794,6 +797,33 @@ const abrir = (browser, srv, opts = {}) => abrirCliente(browser, srv, 'c', opts.
     await c.page.waitForFunction(() => document.getElementById('os-anx-erro').textContent.includes('Não deu para anexar'));
     confere((await c.page.textContent('#os-anx-erro')).includes('sem acesso'), 'B35: deveria mostrar o motivo do script');
     confere(!srv.raiz.os.bac[id].anexos, 'B35: nada pode ser registrado na OS se o Drive recusou');
+    await c.fechar();
+  });
+
+  await rodar(browser, 'B36', 'carimbos da mesma gravação saem com a mesma hora, mesmo com o relógio virando', async srv => {
+    comTags(srv);
+    const c = await abrir(browser, srv, { uid: 'ven', url: URL + '#os/abrir' });
+    await c.page.waitForSelector('#os-form');
+    // relógio que anda 1 ms a cada consulta: é o caso em que dois carimbos da mesma gravação
+    // cairiam em instantes diferentes e as regras ('em === now') recusariam a OS.
+    await c.page.evaluate(() => { let t = Date.now(); const real = Date.now; Date.now = () => (t += 1); window.__relogioReal = real; });
+    await preencherOS(c.page, { mail: 'marcos@email.com', analise: 'Trocar display', sinal: '50,00', forma: 'pix', acess: true });
+    const antes = JSON.parse(JSON.stringify(srv.raiz));
+    await c.page.click('#os-salvar');
+    await c.page.waitForFunction(() => location.hash.split('/').length === 3);
+    const id = ANO + '-0001';
+    const os = srv.raiz.os.bac[id];
+    const colher = (no, achados = []) => {
+      if (no && typeof no === 'object') Object.entries(no).forEach(([k, v]) => {
+        if ((k === 'em' || k === 'criadaEm') && typeof v === 'number') achados.push(v); else colher(v, achados);
+      });
+      return achados;
+    };
+    const carimbos = colher(os);
+    confere(carimbos.length >= 2, 'B36: a gravação deveria ter pelo menos dois carimbos: ' + carimbos.length);
+    confere(new Set(carimbos).size === 1, 'B36: os carimbos da mesma gravação deveriam ser iguais: ' + JSON.stringify(carimbos));
+    confere(permitido(REGRAS, antes, { op: 'write', path: 'os/bac/' + id, novo: os, auth: { uid: 'ven' }, agora: os.criadaEm }),
+      'B36: as regras recusariam a OS por causa dos carimbos');
     await c.fechar();
   });
 

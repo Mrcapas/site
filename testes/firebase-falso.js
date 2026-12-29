@@ -16,15 +16,23 @@
   Ref.prototype.on = function (ev, cb) { (cbs[this.p] = cbs[this.p] || []).push(cb); window.__fb_listen(this.p); return cb; };
   Ref.prototype.off = function () { cbs[this.p] = []; window.__fb_unlisten(this.p); };
   Ref.prototype.once = function () { var p = this.p; return new Promise(function (res) { setTimeout(function () { window.__fb_get(p).then(function (v) { res(snap(v)); }); }, window.__fbAtrasoOnce || 30); }); };
-  // ServerValue.TIMESTAMP: o servidor troca pelo relógio dele na hora de gravar
-  function resolverSv(v) {
+  // ServerValue.TIMESTAMP: o servidor troca pelo relógio dele na hora de gravar.
+  // Como no Firebase real, TODOS os carimbos de uma mesma gravação recebem o MESMO instante:
+  // 'agora' é tirado uma vez por operação e repassado. Resolver cada um por conta própria
+  // faria dois carimbos da mesma gravação caírem em milissegundos diferentes, e as regras
+  // que exigem 'em === now' recusariam a gravação de vez em quando.
+  function resolverSv(v, agora) {
+    if (agora === undefined) agora = Date.now();
     if (v === null || typeof v !== 'object') return v;
-    if (v['.sv'] === 'timestamp') return Date.now();
-    if (Array.isArray(v)) return v.map(resolverSv);
-    var o = {}; Object.keys(v).forEach(function (k) { o[k] = resolverSv(v[k]); }); return o;
+    if (v['.sv'] === 'timestamp') return agora;
+    if (Array.isArray(v)) return v.map(function (x) { return resolverSv(x, agora); });
+    var o = {}; Object.keys(v).forEach(function (k) { o[k] = resolverSv(v[k], agora); }); return o;
   }
-  Ref.prototype.set = function (v) { return window.__fb_set(this.p, v === undefined ? null : resolverSv(v)).then(function () { }); };
-  Ref.prototype.update = function (o) { var self = this; return Promise.all(Object.keys(o).map(function (k) { return self.child(k).set(o[k]); })).then(function () { }); };
+  Ref.prototype.set = function (v, agora) { return window.__fb_set(this.p, v === undefined ? null : resolverSv(v, agora)).then(function () { }); };
+  Ref.prototype.update = function (o) {
+    var self = this, agora = Date.now();
+    return Promise.all(Object.keys(o).map(function (k) { return self.child(k).set(o[k], agora); })).then(function () { });
+  };
   Ref.prototype.transaction = function (fn) {
     var p = this.p;
     // Como no SDK real: sem listener cobrindo o caminho, a 1ª tentativa roda com null.
