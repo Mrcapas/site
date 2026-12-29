@@ -136,7 +136,10 @@ mostra o que ainda falta e só libera o passo 1 quando tudo está em dia:
 
 1. **Serviço concluído e descrito** pelo técnico.
 2. **Peças**: nome, custo e o comprovante de pagamento anexado. Obrigatório quando o serviço tem tag
-   "com peça". Metade do custo entra no acerto do técnico, na etapa do pagamento.
+   "com peça". Metade do custo entra no acerto do técnico, na etapa do pagamento. **O técnico registra a
+   peça pela aba Anexos**: ao escolher o tipo "Comprovante da peça", o formulário pede qual é a peça e
+   quanto custou, e grava as duas coisas de uma vez — o comprovante nunca fica solto, sem valor. A loja
+   também registra, pelo bloco de peças da aba Fechamento.
 3. **Valor final**: por padrão é o do último orçamento; se for diferente, a tela exige a observação.
 4. **Pagamentos do cliente**: data, valor e forma. O sinal da abertura já conta no total. PIX e cartão
    pedem o código da transação e o comprovante; em dinheiro não há. A soma precisa fechar com o valor final.

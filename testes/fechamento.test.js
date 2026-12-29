@@ -375,6 +375,59 @@ async function rodar(browser, codigo, titulo, fn) {
     await c.fechar();
   });
 
+  await rodar(browser, 'F12', 'o técnico registra a peça ao anexar o comprovante', async srv => {
+    const id = comOS(srv, { status: 'em_reparo' });
+    const c = await abrir(browser, srv, { uid: 'tec', url: UOS(id) });
+    await c.page.waitForSelector('[data-aba-os=anexos]');
+    await dubleDrive(c.page);
+    await c.page.click('[data-aba-os=anexos]');
+    await c.page.waitForSelector('#os-anx-form');
+    confere(await c.page.$eval('#os-anx-peca', e => e.hidden) === true, 'F12: os campos da peça ficam escondidos nos outros tipos');
+    await c.page.selectOption('#os-anx-tipo', 'comprovante_peca');
+    await c.page.waitForFunction(() => document.getElementById('os-anx-peca').hidden === false);
+    await c.page.setInputFiles('#os-anx-arquivo', { name: 'nota.png', mimeType: 'image/png', buffer: PNG2x2 });
+    await c.page.click('#os-anx-enviar');
+    await c.page.waitForFunction(() => document.getElementById('os-anx-erro').textContent.includes('qual é a peça'));
+    await c.page.fill('#os-anx-peca-nome', 'Dock de carga');
+    await c.page.click('#os-anx-enviar');
+    await c.page.waitForFunction(() => document.getElementById('os-anx-erro').textContent.includes('quanto a peça custou'));
+    confere(!srv.raiz.os.bac[id].pecas, 'F12: nada é gravado sem o valor');
+    await c.page.fill('#os-anx-peca-valor', '60,00');
+    await c.page.click('#os-anx-enviar');
+    await c.page.waitForFunction(() => document.getElementById('conteudo').textContent.includes('Dock de carga'));
+    const os = srv.raiz.os.bac[id];
+    const pecas = Object.values(os.pecas || {}), anexos = Object.entries(os.anexos || {});
+    confere(pecas.length === 1 && pecas[0].custoCent === 6000, 'F12: peça gravada: ' + JSON.stringify(pecas));
+    confere(pecas[0].por.uid === 'tec', 'F12: quem registrou foi o técnico: ' + JSON.stringify(pecas[0].por));
+    confere(anexos.length === 1 && anexos[0][1].tipo === 'comprovante_peca', 'F12: o anexo é o comprovante da peça');
+    confere(pecas[0].comprovante === anexos[0][0], 'F12: a peça aponta para o anexo que acabou de subir');
+    confere(Object.values(os.historico || {}).some(h => h.texto.includes('Dock de carga')), 'F12: entra no histórico');
+    const t = await textoDo(c.page, '#conteudo');
+    confere(t.includes('R$ 60,00'), 'F12: a lista de anexos deveria mostrar a peça e o valor');
+    confere(errosReais(c).length === 0, 'F12: erros no console: ' + errosReais(c).join(' | '));
+    await c.fechar();
+  });
+
+  await rodar(browser, 'F13', 'anexo de outro tipo continua entrando sem peça', async srv => {
+    const id = comOS(srv, { status: 'em_reparo' });
+    const c = await abrir(browser, srv, { uid: 'tec', url: UOS(id) });
+    await c.page.waitForSelector('[data-aba-os=anexos]');
+    await dubleDrive(c.page);
+    await c.page.click('[data-aba-os=anexos]');
+    await c.page.waitForSelector('#os-anx-form');
+    await c.page.selectOption('#os-anx-tipo', 'foto_estado');
+    await c.page.setInputFiles('#os-anx-arquivo', { name: 'foto.png', mimeType: 'image/png', buffer: PNG2x2 });
+    await c.page.click('#os-anx-enviar');
+    await c.page.waitForSelector('[data-ver-anexo]', { timeout: 10000 }).catch(() => {});
+    const erroTela = await c.page.$eval('#os-anx-erro', e => e.textContent).catch(() => '');
+    confere(!erroTela, 'F13: não devia dar erro na tela: ' + erroTela);
+    const os = srv.raiz.os.bac[id];
+    confere(Object.keys(os.anexos || {}).length === 1, 'F13: o anexo deveria entrar');
+    confere(!os.pecas, 'F13: e não inventar peça nenhuma');
+    confere(errosReais(c).length === 0, 'F13: erros no console: ' + errosReais(c).join(' | '));
+    await c.fechar();
+  });
+
   await browser.close();
   console.log(`\n${ok} verificações passaram, ${falhas.length} falharam`);
   falhas.forEach(f => console.log('  FALHA: ' + f));

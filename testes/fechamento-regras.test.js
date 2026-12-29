@@ -64,7 +64,10 @@ um('peça apontando para um anexo de outro tipo não entra', false, base(), { pa
 um('peça apontando para anexo que não existe não entra', false, base(), { path: OS + 'pecas/p1', novo: peca('x9'), auth: U('ven') });
 um('peça sem comprovante não entra', false, base(), { path: OS + 'pecas/p1', novo: { nome: 'Dock', custoCent: 6000, em: AGORA, por: por('ven') }, auth: U('ven') });
 um('peça com custo zero não entra', false, base(), { path: OS + 'pecas/p1', novo: Object.assign(peca('x1'), { custoCent: 0 }), auth: U('ven') });
-um('técnico não registra peça', false, base(), { path: OS + 'pecas/p1', novo: peca('x1', 'tec'), auth: U('tec') });
+// quem compra a peça costuma ser o técnico, então ele também registra, na sua OS
+um('o técnico da OS registra peça', true, base(), { path: OS + 'pecas/p1', novo: peca('x1', 'tec'), auth: U('tec') });
+um('um técnico de fora da OS não registra peça', false,
+  base({ tecnico: { uid: 'outro', nome: 'Vitor' } }), { path: OS + 'pecas/p1', novo: peca('x1', 'tec'), auth: U('tec') });
 um('vendedor de outra loja não registra peça', false, base(), { path: OS + 'pecas/p1', novo: peca('x1'), auth: U('ven2') });
 um('peça registrada não se altera', false, base({ pecas: { p1: peca('x1') } }), { path: OS + 'pecas/p1/custoCent', novo: 1, auth: U('ven') });
 um('vendedor não apaga peça', false, base({ pecas: { p1: peca('x1') } }), { path: OS + 'pecas/p1', novo: null, auth: U('ven') });

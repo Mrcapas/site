@@ -530,6 +530,13 @@ function hojeIso() {
 }
 
 
+// a peça que aponta para este anexo, quando é um comprovante de peça
+function pecaDoAnexo(o, chave) {
+  const ps = o.pecas || {};
+  const k = Object.keys(ps).find(x => ps[x].comprovante === chave);
+  return k ? ps[k] : null;
+}
+
 // ── ANEXOS (arquivos na pasta privada do Drive, pelo Apps Script) ───────────
 const TIPOS_ANEXO = {
   foto_estado: 'Foto do estado',
@@ -917,7 +924,7 @@ function camposAbertos() {
   const v = {};
   ['os-obs', 'os-serv', 'os-orc-valor', 'os-orc-motivo', 'os-orc-prazo', 'os-motivo',
    'os-vf-valor', 'os-vf-obs', 'os-pc-nome', 'os-pc-custo', 'os-pg-valor', 'os-pg-data',
-   'os-pg-transacao', 'os-doc'].forEach(i => { const e = $(i); if (e) v[i] = e.value; });
+   'os-pg-transacao', 'os-doc', 'os-anx-peca-nome', 'os-anx-peca-valor'].forEach(i => { const e = $(i); if (e) v[i] = e.value; });
   return v;
 }
 function devolverCampos(v) { Object.keys(v).forEach(i => { const e = $(i); if (e && !e.value) e.value = v[i]; }); }
@@ -1012,7 +1019,9 @@ function desenharDetalheOS() {
       (anexosLigados() ? '' : '<div class="aviso" style="margin-bottom:16px">O envio de arquivos ainda não foi configurado. Siga a parte “Anexos no Google Drive” do LEIA-ME e cole o endereço do Apps Script em <code>ANEXOS_URL</code>.</div>') +
       (anx.length
         ? '<table class="t"><thead><tr><th scope="col">Tipo</th><th scope="col">Quem anexou</th><th scope="col" class="quando">Quando</th><th scope="col">Arquivo</th></tr></thead><tbody>' +
-          anx.map(a => '<tr data-anexo="' + esc(a.k) + '"><td>' + esc(TIPOS_ANEXO[a.tipo] || a.tipo) + '</td><td>' + esc(a.por.nome) + '</td>' +
+          anx.map(a => '<tr data-anexo="' + esc(a.k) + '"><td>' + esc(TIPOS_ANEXO[a.tipo] || a.tipo) +
+            (pecaDoAnexo(o, a.k) ? '<div class="nota">' + esc(pecaDoAnexo(o, a.k).nome) + ' · R$ ' +
+              reais(pecaDoAnexo(o, a.k).custoCent) + '</div>' : '') + '</td><td>' + esc(a.por.nome) + '</td>' +
             '<td class="quando">' + esc(dataHoraBr(a.em)) + '</td>' +
             '<td><button class="btn btn-linha btn-peq" type="button" data-ver-anexo="' + esc(a.k) + '">Abrir</button>' +
             '<span class="nota" style="margin-left:8px">' + esc(bytesEmTexto(a.bytes)) + '</span></td></tr>').join('') +
@@ -1026,6 +1035,13 @@ function desenharDetalheOS() {
           '<div class="campo"><label class="lb" for="os-anx-arquivo">Arquivo <small>(foto, vídeo curto ou PDF, até 12 MB)</small></label>' +
           '<input class="fi" id="os-anx-arquivo" type="file" accept="image/*,video/*,application/pdf"></div>' +
           '<button class="btn" type="submit" id="os-anx-enviar">Anexar</button></form>' +
+          // comprovante de peça já traz a peça junto: o que foi comprado e quanto custou
+          '<div id="os-anx-peca" hidden><div class="linha">' +
+            '<div class="campo"><label class="lb" for="os-anx-peca-nome">Qual peça</label>' +
+            '<input class="fi" id="os-anx-peca-nome" maxlength="80" placeholder="tela, bateria, dock de carga…"></div>' +
+            '<div class="campo" style="flex:0 1 160px"><label class="lb" for="os-anx-peca-valor">Valor pago (R$)</label>' +
+            '<input class="fi" id="os-anx-peca-valor" inputmode="decimal" placeholder="0,00"></div>' +
+          '</div><p class="nota">A peça entra na OS junto com o comprovante. Metade do custo é descontada do técnico no acerto.</p></div>' +
           '<p class="erro" id="os-anx-erro" role="alert"></p><p class="nota" id="os-anx-andando"></p>' +
           '<p class="nota">Os arquivos ficam numa pasta privada do Drive da empresa; aqui fica só a referência. Fotos são reduzidas antes de subir. Anexo não se apaga.</p></div>'
         : '') +
@@ -1054,6 +1070,11 @@ function desenharDetalheOS() {
   const f2 = $('os-orc-form'); if (f2) f2.addEventListener('submit', lancarOrcamento);
   const f3 = $('os-acao-form'); if (f3) f3.addEventListener('submit', confirmarAcao);
   const f4 = $('os-anx-form'); if (f4) f4.addEventListener('submit', anexarArquivo);
+  const tp = $('os-anx-tipo');
+  if (tp) {
+    const mostrarPeca = () => { const d = $('os-anx-peca'); if (d) d.hidden = tp.value !== 'comprovante_peca'; };
+    tp.addEventListener('change', mostrarPeca); mostrarPeca();
+  }
   const f5 = $('os-vf-form'); if (f5) f5.addEventListener('submit', confirmarValorFinal);
   const f6 = $('os-pc-form'); if (f6) f6.addEventListener('submit', registrarPeca);
   const f7 = $('os-pg-form'); if (f7) f7.addEventListener('submit', lancarPagamento);
@@ -1219,12 +1240,29 @@ function anexarArquivo(ev) {
   const erro = m => { $('os-anx-erro').textContent = m; $('os-anx-andando').textContent = ''; };
   const andando = m => { $('os-anx-andando').textContent = m; };
   const campo = $('os-anx-arquivo'), arquivo = campo.files && campo.files[0];
+  const tipo = $('os-anx-tipo').value;
   if (!arquivo) return erro('Escolha o arquivo.');
+  // o comprovante da peça não entra sozinho: vem com o que foi comprado e quanto custou
+  let nomePeca = '', custoPeca = null;
+  if (tipo === 'comprovante_peca') {
+    nomePeca = $('os-anx-peca-nome').value.trim();
+    custoPeca = centavosDe($('os-anx-peca-valor').value);
+    if (nomePeca.length < 2) return erro('Escreva qual é a peça.');
+    if (custoPeca === null || custoPeca < 1) return erro('Escreva quanto a peça custou.');
+  }
   erro('');
   const btn = $('os-anx-enviar'); btn.disabled = true;
-  enviarAnexo(o, $('os-anx-tipo').value, arquivo, andando)
-    .then(() => { andando(''); aviso('Arquivo anexado.'); })
-    .catch(e => { btn.disabled = false; erro('Não deu para anexar: ' + ((e && e.message) || 'erro')); });
+  enviarAnexo(o, tipo, arquivo, andando).then(chave => {
+    if (tipo !== 'comprovante_peca') return null;
+    andando('registrando a peça…');
+    const m = {};
+    m[caminhoOS(o) + 'pecas/' + novoId('p')] = Object.assign({ nome: nomePeca, custoCent: custoPeca, comprovante: chave }, marca());
+    return db.ref().update(comHistorico(o, m, 'Peça ' + nomePeca + ' por R$ ' + reais(custoPeca)));
+  }).then(() => {
+    andando('');
+    ['os-anx-peca-nome', 'os-anx-peca-valor'].forEach(i => { if ($(i)) $(i).value = ''; });
+    aviso(tipo === 'comprovante_peca' ? 'Peça registrada com o comprovante.' : 'Arquivo anexado.');
+  }).catch(e => { btn.disabled = false; erro('Não deu para anexar: ' + ((e && e.message) || 'erro')); });
 }
 
 function verAnexo(chave) {
